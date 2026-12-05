@@ -8,7 +8,7 @@ export default function WriterHomePage() {
     <section>
       <h1 className="text-3xl font-bold">Welcome to @{handle}'s blog</h1>
       <p className="mt-2 text-muted">
-        ఇక్కడ ఈ writer posts list వస్తుంది.
+        This writer's posts will appear here.
       </p>
 
       {/* తర్వాత Firestore నుండి */}

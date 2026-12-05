@@ -21,7 +21,7 @@ export default function WriterLayout() {
           <Link to={`/@${handle}`} className="text-2xl font-bold text-brand">
             @{handle}
           </Link>
-          <p className="mt-1 text-sm text-muted">Writer bio ఇక్కడ వస్తుంది</p>
+          <p className="mt-1 text-sm text-muted">Writer bio goes here.</p>
         </div>
       </header>
 

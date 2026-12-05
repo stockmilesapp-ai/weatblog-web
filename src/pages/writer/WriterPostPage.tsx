@@ -11,7 +11,7 @@ export default function WriterPostPage() {
         ← All posts
       </Link>
       <h1 className="mt-4 text-3xl font-bold">{params.slug}</h1>
-      <p className="mt-2 text-muted">ఇక్కడ post content వస్తుంది.</p>
+      <p className="mt-2 text-muted">Post content goes here.</p>
     </article>
   );
 }

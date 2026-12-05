@@ -5,7 +5,7 @@ export default function HomePage() {
     <section className="py-10 text-center">
       <h1 className="text-4xl font-bold">Welcome to WeAtBlog</h1>
       <p className="mt-3 text-muted">
-        మనసులో ఉన్నది రాయండి. Writers ని వెతికి వాళ్ళ రచనలు చదవండి.
+        Write what's on your mind. Find writers and read their posts.
       </p>
 
       {/* తర్వాత: writers పేరు/handle తో autocomplete search */}
@@ -17,7 +17,7 @@ export default function HomePage() {
       />
 
       <p className="mt-6 text-sm text-muted">
-        ఉదాహరణ:{" "}
+        For example:{" "}
         <Link to="/@hemitha" className="text-brand underline">
           @hemitha
         </Link>

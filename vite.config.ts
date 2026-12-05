@@ -21,8 +21,8 @@ export default defineConfig({
       manifest: {
         name: "WeAtBlog",
         short_name: "WeAtBlog",
-        description: "మనసులో ఉన్నది రాయండి. Writers ని వెతికి వాళ్ళ రచనలు చదవండి.",
-        lang: "te",
+        description: "Write what's on your mind. Find writers and read their posts.",
+        lang: "en",
         start_url: "/",
         display: "standalone",
         background_color: "#faf9f6",
