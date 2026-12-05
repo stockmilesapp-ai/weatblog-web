@@ -28,7 +28,7 @@ export const router = createBrowserRouter([
     path: "admin",
     Component: AdminLayout,
     children: [
-      { index: true, lazy: { Component: admin.dashboard } },
+      { index: true, lazy: { Component: admin.auth } },
       { path: "posts", lazy: { Component: admin.posts } },
       { path: "settings", lazy: { Component: admin.settings } },
       { path: "access", lazy: { Component: admin.access } },

@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,7 +10,57 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: "serve",
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // App shell (HTML, JS, CSS, fonts, icons) offline లో కూడా open అవ్వాలి.
+    // Posts data offline → Firestore cache (shared/lib/db.ts) చూసుకుంటుంది.
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon-180x180.png"],
+      manifest: {
+        name: "WeAtBlog",
+        short_name: "WeAtBlog",
+        description: "మనసులో ఉన్నది రాయండి. Writers ని వెతికి వాళ్ళ రచనలు చదవండి.",
+        lang: "te",
+        start_url: "/",
+        display: "standalone",
+        background_color: "#faf9f6",
+        theme_color: "#c2410c",
+        icons: [
+          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
+          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          {
+            src: "maskable-icon-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff,woff2}"],
+        navigateFallback: "/index.html",
+        // /__/auth/* Firebase login handler: Service Worker దీన్ని పట్టుకోకూడదు
+        navigateFallbackDenylist: [/^\/__\//],
+        runtimeCaching: [
+          {
+            // Post images (Firebase Storage): ఒకసారి చూసినవి offline లో కూడా
+            urlPattern: ({ url }) =>
+              url.hostname === "firebasestorage.googleapis.com" ||
+              url.hostname.endsWith(".firebasestorage.app"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "post-images",
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   resolve: {
     // "@/..." అంటే "src/..."
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
