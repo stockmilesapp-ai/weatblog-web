@@ -8,6 +8,8 @@
   --color-muted: light-dark(#57534e, #a8a29e);
   --color-line: light-dark(#e7e5e4, #3f3f46);
   --color-brand: light-dark(#c2410c, #fdba74);
+  /* brand background మీద text (primary button) */
+  --color-on-brand: light-dark(#ffffff, #1c1917);
   --color-accent: light-dark(#f59e0b, #fcd34d);
 }
 
@@ -28,6 +30,7 @@
     --color-muted: #9a3412;
     --color-line: #fed7aa;
     --color-brand: #ea580c;
+    --color-on-brand: #ffffff;
     --color-accent: #facc15;
   }
   html[data-theme="ocean"] {
@@ -38,6 +41,7 @@
     --color-muted: #7dd3fc;
     --color-line: #1e4a72;
     --color-brand: #38bdf8;
+    --color-on-brand: #0b1e33;
     --color-accent: #5eead4;
   }
   html[data-theme="berry"] {
@@ -48,6 +52,7 @@
     --color-muted: #9d174d;
     --color-line: #fbcfe8;
     --color-brand: #db2777;
+    --color-on-brand: #ffffff;
     --color-accent: #c084fc;
   }
 
