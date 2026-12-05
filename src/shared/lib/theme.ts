@@ -1,5 +1,4 @@
 export const themes = [
-  "system",
   "light",
   "dark",
   "sunset",
@@ -11,13 +10,13 @@ export type Theme = (typeof themes)[number];
 
 const KEY = "theme";
 
-// Saved value జాబితాలో లేకపోతే "system"
+// Saved value జాబితాలో లేకపోతే "light"
 export function loadTheme(): Theme {
   try {
     const saved = localStorage.getItem(KEY);
-    return themes.find((theme) => theme === saved) ?? "system";
+    return themes.find((theme) => theme === saved) ?? "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 

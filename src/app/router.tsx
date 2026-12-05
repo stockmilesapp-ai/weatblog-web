@@ -3,13 +3,13 @@ import AdminLayout from "@/app/layouts/AdminLayout";
 import PublicLayout from "@/app/layouts/PublicLayout";
 import WriterLayout from "@/app/layouts/WriterLayout";
 import HomePage from "@/pages/HomePage";
-import LoginPage from "@/pages/LoginPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import WriterHomePage from "@/pages/writer/WriterHomePage";
 import WriterPostPage from "@/pages/writer/WriterPostPage";
 
 // Admin pages చదివేవాళ్ళకి download కాకూడదు: అవసరమైనప్పుడే load
 const admin = {
+  auth: () => import("@/pages/admin/AuthPage").then((m) => m.default),
   dashboard: () => import("@/pages/admin/DashboardPage").then((m) => m.default),
   posts: () => import("@/pages/admin/PostsPage").then((m) => m.default),
   settings: () => import("@/pages/admin/SettingsPage").then((m) => m.default),
@@ -20,10 +20,7 @@ export const router = createBrowserRouter([
   // WeAtBlog site: header తో
   {
     Component: PublicLayout,
-    children: [
-      { index: true, Component: HomePage },
-      { path: "login", Component: LoginPage },
-    ],
+    children: [{ index: true, Component: HomePage }],
   },
 
   // Admin portal (auth guard తర్వాత step లో)
