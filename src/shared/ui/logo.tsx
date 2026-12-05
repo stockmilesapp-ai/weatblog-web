@@ -1,9 +1,10 @@
 import "@fontsource/pacifico";
 
-export function WeAtBlogLogo() {
+export function WeAtBlogLogo({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
-    <div className="font-['Pacifico',cursive] text-[1.4rem] tracking-[1px]">
-      WeAt Blog
-    </div>
+    <span className="font-['Pacifico',cursive] text-lg tracking-[1px] md:text-[1.4rem]">
+      WeAt Blog{" "}
+      {isAdmin && <span className="text-sm text-muted">Admin</span>}
+    </span>
   );
 }

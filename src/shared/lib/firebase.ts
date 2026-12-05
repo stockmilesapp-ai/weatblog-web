@@ -3,8 +3,9 @@ import { initializeApp, type FirebaseOptions } from "firebase/app";
 // Web config secret కాదు: ఇది browser కి వెళ్తుంది. రక్షణ Firestore rules ఇస్తాయి.
 const firebaseConfig: FirebaseOptions = {
   apiKey: "AIzaSyAVZbIfp7py0rtUwDrif7zIoTKV7BSwL7Y",
-  // firebaseapp.com కాదు: iPhone Safari login కి site domain నే ఉండాలి
-  authDomain: "weatblog.web.app",
+  // Production: site domain (weatblog.web.app) నే ఉండాలి, లేకపోతే iPhone Safari login fail.
+  // Local dev: firebaseapp.com. దీని redirect URI Firebase తానే register చేస్తుంది, deploy అవసరం లేదు.
+  authDomain: import.meta.env.DEV ? "weatblog.firebaseapp.com" : "weatblog.web.app",
   projectId: "weatblog",
   storageBucket: "weatblog.firebasestorage.app",
   messagingSenderId: "985121480009",

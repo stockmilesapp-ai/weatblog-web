@@ -9,7 +9,6 @@ import WriterPostPage from "@/pages/writer/WriterPostPage";
 
 // Admin pages చదివేవాళ్ళకి download కాకూడదు: అవసరమైనప్పుడే load
 const admin = {
-  auth: () => import("@/pages/admin/AuthPage").then((m) => m.default),
   dashboard: () => import("@/pages/admin/DashboardPage").then((m) => m.default),
   posts: () => import("@/pages/admin/PostsPage").then((m) => m.default),
   settings: () => import("@/pages/admin/SettingsPage").then((m) => m.default),
@@ -23,12 +22,12 @@ export const router = createBrowserRouter([
     children: [{ index: true, Component: HomePage }],
   },
 
-  // Admin portal (auth guard తర్వాత step లో)
+  // Admin portal: login కాకపోతే AdminLayout Google login card చూపిస్తుంది
   {
     path: "admin",
     Component: AdminLayout,
     children: [
-      { index: true, lazy: { Component: admin.auth } },
+      { index: true, lazy: { Component: admin.dashboard } },
       { path: "posts", lazy: { Component: admin.posts } },
       { path: "settings", lazy: { Component: admin.settings } },
       { path: "access", lazy: { Component: admin.access } },
