@@ -10,8 +10,10 @@
     <title>WeAtBlog</title>
     <script>
       // React load అయ్యే ముందే saved theme పెట్టాలి, లేకపోతే ఒక్క క్షణం తెల్లగా మెరుస్తుంది
+      // Key: src/app/store/useThemeStore.ts లోని STORAGE_KEY. పాత "theme" key కూడా ఒక్కసారి చదవాలి
       try {
-        const theme = localStorage.getItem("theme");
+        const saved = JSON.parse(localStorage.getItem("weatblog-theme") ?? "null");
+        const theme = saved?.state?.theme ?? localStorage.getItem("theme");
         if (theme) document.documentElement.dataset.theme = theme;
       } catch {}
     </script>

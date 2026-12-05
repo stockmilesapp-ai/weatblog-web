@@ -1,23 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Palette } from "lucide-react";
-import { applyTheme, loadTheme, themes, type Theme } from "../lib/theme";
-
-const labels: Record<Theme, string> = {
-  light: "Light",
-  dark: "Dark",
-  sunset: "Sunset",
-  ocean: "Ocean",
-  berry: "Berry",
-};
+import {
+  themeLabels,
+  themes,
+  useThemeStore,
+  type Theme,
+} from "@/app/store/useThemeStore";
 
 export default function ThemeSelect() {
-  const [theme, setTheme] = useState(loadTheme);
+  const theme = useThemeStore((state) => state.theme);
+  const setTheme = useThemeStore((state) => state.setTheme);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
 
   // Menu బయట click చేసినా, Escape నొక్కినా మూసేయాలి
   useEffect(() => {
@@ -75,7 +69,7 @@ export default function ThemeSelect() {
                   active ? "text-brand" : "text-ink"
                 }`}
               >
-                {labels[value]}
+                {themeLabels[value]}
                 {active && <Check className="size-4" aria-hidden="true" />}
               </button>
             );
