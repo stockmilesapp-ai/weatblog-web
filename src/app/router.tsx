@@ -1,5 +1,5 @@
 import { createBrowserRouter } from "react-router";
-import AdminLayout from "@/app/layouts/AdminLayout";
+import StudioLayout from "@/app/layouts/StudioLayout";
 import PublicLayout from "@/app/layouts/PublicLayout";
 import WriterLayout from "@/app/layouts/WriterLayout";
 import HomePage from "@/pages/HomePage";
@@ -7,11 +7,11 @@ import NotFoundPage from "@/pages/NotFoundPage";
 import WriterHomePage from "@/pages/writer/WriterHomePage";
 import WriterPostPage from "@/pages/writer/WriterPostPage";
 
-// Admin pages చదివేవాళ్ళకి download కాకూడదు: అవసరమైనప్పుడే load
-const admin = {
-  dashboard: () => import("@/pages/admin/DashboardPage").then((m) => m.default),
-  posts: () => import("@/pages/admin/PostsPage").then((m) => m.default),
-  newPost: () => import("@/pages/admin/NewPostPage").then((m) => m.default),
+// Studio pages చదివేవాళ్ళకి download కాకూడదు: అవసరమైనప్పుడే load
+const studio = {
+  dashboard: () => import("@/pages/studio/DashboardPage").then((m) => m.default),
+  posts: () => import("@/pages/studio/PostsPage").then((m) => m.default),
+  newPost: () => import("@/pages/studio/NewPostPage").then((m) => m.default),
 };
 
 export const router = createBrowserRouter([
@@ -21,19 +21,19 @@ export const router = createBrowserRouter([
     children: [{ index: true, Component: HomePage }],
   },
 
-  // Admin portal: login కాకపోతే AdminLayout Google login card చూపిస్తుంది
+  // Writer studio: login కాకపోతే StudioLayout Google login card చూపిస్తుంది
   {
-    path: "admin",
-    Component: AdminLayout,
+    path: "studio",
+    Component: StudioLayout,
     children: [
-      { index: true, lazy: { Component: admin.dashboard } },
+      { index: true, lazy: { Component: studio.dashboard } },
       // posts కి Component లేదు: URL ని group చేయడానికి మాత్రమే.
       // పిల్లలు ఒకరి లోపల ఒకరు కాదు, పక్కపక్కన pages (parent లో <Outlet /> అవసరం లేదు)
       {
         path: "posts",
         children: [
-          { index: true, lazy: { Component: admin.posts } }, // /admin/posts
-          { path: "new", lazy: { Component: admin.newPost } }, // /admin/posts/new
+          { index: true, lazy: { Component: studio.posts } }, // /studio/posts
+          { path: "new", lazy: { Component: studio.newPost } }, // /studio/posts/new
         ],
       },
     ],

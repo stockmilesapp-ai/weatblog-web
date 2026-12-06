@@ -5,15 +5,15 @@ import ThemeSelect from "@/shared/ui/ThemeSelect";
 import { WeAtBlogLogo } from "../logo";
 
 type HeaderProps = {
-  isAdmin?: boolean;
-  // Menu button: side nav ఉన్న layouts (admin) మాత్రమే పంపుతాయి. లేకపోతే button కనిపించదు
+  isStudio?: boolean;
+  // Menu button: side nav ఉన్న layouts (studio) మాత్రమే పంపుతాయి. లేకపోతే button కనిపించదు
   menu?: { open: boolean; controls: string; onToggle: () => void };
-  // కుడివైపు ThemeSelect తర్వాత: ఉదా. admin లో avatar + Sign out
+  // కుడివైపు ThemeSelect తర్వాత: ఉదా. studio లో avatar + Sign out
   children?: ReactNode;
 };
 
 // shared/ui: store ని import చేయకూడదు. కావాల్సినవి props / children ద్వారా layout ఇస్తుంది
-export function Header({ isAdmin = false, menu, children }: HeaderProps) {
+export function Header({ isStudio = false, menu, children }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3">
       <div className="flex items-center gap-2">
@@ -29,8 +29,8 @@ export function Header({ isAdmin = false, menu, children }: HeaderProps) {
             <Menu className="size-5" aria-hidden="true" />
           </button>
         )}
-        <Link to={isAdmin ? "/admin" : "/"} className="text-ink">
-          <WeAtBlogLogo isAdmin={isAdmin} />
+        <Link to={isStudio ? "/studio" : "/"} className="text-ink">
+          <WeAtBlogLogo isStudio={isStudio} />
         </Link>
       </div>
 

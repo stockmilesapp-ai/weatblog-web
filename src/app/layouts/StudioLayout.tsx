@@ -8,11 +8,11 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useSideNavStore } from "../store/useSideNavStore";
 import { UserMenu } from "./UserMenu";
 
-const SIDE_NAV_ID = "admin-side-nav";
+const SIDE_NAV_ID = "studio-side-nav";
 
 const links: SideNavLink[] = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/posts", label: "Posts", icon: FileText },
+  { to: "/studio", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/studio/posts", label: "Posts", icon: FileText },
 ];
 
 function Spinner() {
@@ -27,7 +27,7 @@ function Spinner() {
   );
 }
 
-export default function AdminLayout() {
+export default function StudioLayout() {
   // Mobile drawer మాత్రమే: మొదట మూసి ఉండాలి. Desktop sidebar ఎప్పుడూ కనిపిస్తుంది
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
@@ -45,7 +45,7 @@ export default function AdminLayout() {
     // h-dvh + main లో scroll: header, desktop sidebar ఎప్పుడూ కనిపిస్తాయి
     <div className="flex h-dvh flex-col">
       <Header
-        isAdmin
+        isStudio
         menu={
           signedIn
             ? {
@@ -61,7 +61,7 @@ export default function AdminLayout() {
 
       {status === "loading" && <Spinner />}
 
-      {/* Login card అదే URL లో కనిపిస్తుంది: login అయ్యాక user అడిగిన page (ఉదా: /admin/posts) నే చూస్తాడు */}
+      {/* Login card అదే URL లో కనిపిస్తుంది: login అయ్యాక user అడిగిన page (ఉదా: /studio/posts) నే చూస్తాడు */}
       {status === "signed-out" && (
         <div className="flex flex-1 overflow-y-auto">
           <GoogleLoginCard

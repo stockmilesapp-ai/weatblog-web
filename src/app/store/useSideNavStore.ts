@@ -7,7 +7,7 @@ type SideNavState = {
   toggleCollapsed: () => void;
 };
 
-// Refresh చేసినా user ఎంచుకున్నది గుర్తుండాలి. Mobile drawer open state ఇక్కడ ఉండదు: అది AdminLayout లో
+// Refresh చేసినా user ఎంచుకున్నది గుర్తుండాలి. Mobile drawer open state ఇక్కడ ఉండదు: అది StudioLayout లో
 export const useSideNavStore = create<SideNavState>()(
   persist(
     (set) => ({

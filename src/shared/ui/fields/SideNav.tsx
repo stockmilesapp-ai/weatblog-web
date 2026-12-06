@@ -71,7 +71,7 @@ export function SideNav({
       >
         {/* Drawer header: mobile లో మాత్రమే. Desktop లో పైన main header ఉంది */}
         <div className="flex items-center justify-between border-b border-line px-4 py-3 md:hidden">
-          <WeAtBlogLogo isAdmin />
+          <WeAtBlogLogo isStudio />
           <button
             type="button"
             onClick={onClose}
@@ -83,7 +83,7 @@ export function SideNav({
         </div>
 
         <nav
-          aria-label="Admin"
+          aria-label="Studio"
           className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-3"
         >
           {links.map(({ to, label, icon: Icon, end }) => (
