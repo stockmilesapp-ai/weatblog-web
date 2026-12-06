@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// WeAtBlog Firestore security rules.
+// The browser can be edited in DevTools, so every important check lives here on Google's servers.
+// Anything not allowed below is denied by default.
+//
+// Deploy:  firebase deploy --only firestore:rules,firestore:indexes
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function handlePath(handle) {
+      return /databases/$(database)/documents/handles/$(handle);
+    }
+
+    // Platform admin = role set by hand in the console, and the account itself must be active.
+    function isPlatformAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'platform_admin'
+        && get(userPath(request.auth.uid)).data.status == 'active';
+    }
+
+    // Keep in sync with RESERVED_HANDLES in src/features/writers/handle.ts
+    function isReservedHandle(handle) {
+      return handle in [
+          'weatblog', 'admin', 'administrator', 'platform_admin', 'studio',
+          'support', 'help', 'official', 'team', 'staff', 'moderator',
+          'api', 'login', 'logout', 'signup', 'account', 'settings',
+          'about', 'contact', 'privacy', 'terms', 'security', 'root',
+          'system', 'null', 'undefined'
+        ]
+        || handle.matches('.*weatblog.*');
+    }
+
+    // Same rule as HANDLE_PATTERN in the app: 3-30 chars, a-z, 0-9, _
+    function isValidHandle(handle) {
+      return handle is string
+        && handle.matches('[a-z0-9_]{3,30}')
+        && !isReservedHandle(handle);
+    }
+
+    function isOptionalString(value, maxSize) {
+      return value == null || (value is string && value.size() <= maxSize);
+    }
+
+    // ---------- users/{uid} ----------
+    // displayName, photoURL, role, status, handle, createdAt, lastLoginAt, approvedAt
+
+    match /users/{uid} {
+
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      // Read: yourself, the platform admin, or anyone for an active writer (public writer pages).
+      // No email is stored here, so an active profile is safe to show publicly.
+      allow read: if isSelf(uid)
+        || isPlatformAdmin()
+        || resource.data.status == 'active';
+
+      // First login: only your own document, only as a pending writer without a handle.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(
+          ['displayName', 'photoURL', 'role', 'status', 'handle', 'createdAt', 'lastLoginAt'])
+        && request.resource.data.keys().hasAll(['role', 'status', 'handle', 'createdAt'])
+        && request.resource.data.role == 'writer'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.handle == null
+        && isOptionalString(request.resource.data.get('displayName', null), 100)
+        && isOptionalString(request.resource.data.get('photoURL', null), 2048)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.get('lastLoginAt', request.time) == request.time;
+
+      // Your own updates: profile, last login, and handle. Never role, status or approvedAt.
+      allow update: if isSelf(uid)
+        && changedKeys().hasOnly(['displayName', 'photoURL', 'lastLoginAt', 'handle'])
+        && isOptionalString(request.resource.data.get('displayName', null), 100)
+        && isOptionalString(request.resource.data.get('photoURL', null), 2048)
+        && (!('lastLoginAt' in changedKeys()) || request.resource.data.lastLoginAt == request.time)
+        && (!('handle' in changedKeys()) || isHandleChangeOk());
+
+      // A handle change must happen in the same transaction that claims handles/{new}
+      // and deletes handles/{old}, and only active writers can have a handle.
+      function isHandleChangeOk() {
+        let next = request.resource.data.handle;
+        let prev = resource.data.handle;
+        return resource.data.status == 'active'
+          && isValidHandle(next)
+          && getAfter(handlePath(next)).data.uid == uid
+          && (prev == null || !existsAfter(handlePath(prev)));
+      }
+
+      // Platform admin: approve or block (blocked also means rejected). Nothing else.
+      allow update: if isPlatformAdmin()
+        && changedKeys().hasOnly(['status', 'approvedAt'])
+        && request.resource.data.status in ['pending', 'active', 'blocked']
+        && (!('approvedAt' in changedKeys()) || request.resource.data.approvedAt == request.time);
+
+      allow delete: if false;
+    }
+
+    // ---------- handles/{handle} ----------
+    // One document per taken handle: { uid }. The document ID is the handle, so duplicates are impossible.
+
+    match /handles/{handle} {
+
+      // Public: /@handle -> uid lookup, and "is this name free?" checks.
+      allow read: if true;
+
+      // Claim: free (create only runs when the document doesn't exist), valid, not reserved,
+      // for yourself, while active, and in the same write that points users/{uid}.handle here.
+      allow create: if signedIn()
+        && isValidHandle(handle)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && get(userPath(request.auth.uid)).data.status == 'active'
+        && getAfter(userPath(request.auth.uid)).data.handle == handle;
+
+      // Release: only the owner, and only when moving to another handle (freed immediately).
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(userPath(request.auth.uid)).data.handle != handle;
+
+      allow update: if false;
+    }
+  }
+}
