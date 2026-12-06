@@ -11,8 +11,7 @@ import WriterPostPage from "@/pages/writer/WriterPostPage";
 const admin = {
   dashboard: () => import("@/pages/admin/DashboardPage").then((m) => m.default),
   posts: () => import("@/pages/admin/PostsPage").then((m) => m.default),
-  settings: () => import("@/pages/admin/SettingsPage").then((m) => m.default),
-  access: () => import("@/pages/admin/AccessPage").then((m) => m.default),
+  newPost: () => import("@/pages/admin/NewPostPage").then((m) => m.default),
 };
 
 export const router = createBrowserRouter([
@@ -28,9 +27,15 @@ export const router = createBrowserRouter([
     Component: AdminLayout,
     children: [
       { index: true, lazy: { Component: admin.dashboard } },
-      { path: "posts", lazy: { Component: admin.posts } },
-      { path: "settings", lazy: { Component: admin.settings } },
-      { path: "access", lazy: { Component: admin.access } },
+      // posts కి Component లేదు: URL ని group చేయడానికి మాత్రమే.
+      // పిల్లలు ఒకరి లోపల ఒకరు కాదు, పక్కపక్కన pages (parent లో <Outlet /> అవసరం లేదు)
+      {
+        path: "posts",
+        children: [
+          { index: true, lazy: { Component: admin.posts } }, // /admin/posts
+          { path: "new", lazy: { Component: admin.newPost } }, // /admin/posts/new
+        ],
+      },
     ],
   },
 

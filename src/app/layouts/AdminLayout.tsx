@@ -1,12 +1,6 @@
 import { Suspense, useCallback, useState } from "react";
 import { Outlet } from "react-router";
-import {
-  FileText,
-  KeyRound,
-  LayoutDashboard,
-  Loader2,
-  Settings,
-} from "lucide-react";
+import { FileText, LayoutDashboard, Loader2 } from "lucide-react";
 import { GoogleLoginCard } from "@/shared/ui/cards/GoogleLogin";
 import { Header } from "@/shared/ui/fields/Header";
 import { SideNav, type SideNavLink } from "@/shared/ui/fields/SideNav";
@@ -19,8 +13,6 @@ const SIDE_NAV_ID = "admin-side-nav";
 const links: SideNavLink[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin/posts", label: "Posts", icon: FileText },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
-  { to: "/admin/access", label: "Access", icon: KeyRound }, // తర్వాత admin కి మాత్రమే
 ];
 
 function Spinner() {

@@ -11,6 +11,12 @@
   /* brand background మీద text (primary button) */
   --color-on-brand: light-dark(#ffffff, #1c1917);
   --color-accent: light-dark(#f59e0b, #fcd34d);
+
+  /* Status రంగులు (AlertMsg, errors). color-scheme ని బట్టి light/dark version: అన్ని themes లో పనిచేస్తాయి */
+  --color-info: light-dark(#1d4ed8, #93c5fd);
+  --color-success: light-dark(#15803d, #86efac);
+  --color-warning: light-dark(#b45309, #fcd34d);
+  --color-danger: light-dark(#b91c1c, #fca5a5);
 }
 
 @layer base {
