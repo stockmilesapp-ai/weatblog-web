@@ -47,6 +47,9 @@ export default defineConfig({
           "**/*.worker-*",
           "**/editor.worker-*",
           "**/monaco*",
+          // scripts/prerender-share.mjs రాసే share pages: bots కోసం మాత్రమే, offline cache వద్దు
+          "@*.html",
+          "@*/**",
         ],
         navigateFallback: "/index.html",
         // /__/auth/* Firebase login handler: Service Worker దీన్ని పట్టుకోకూడదు
