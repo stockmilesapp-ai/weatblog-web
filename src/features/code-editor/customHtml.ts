@@ -4,7 +4,7 @@ import { YOUTUBE_EMBED, youtubeId } from "@/features/posts/sanitize";
 import type { CardFields } from "@/features/posts/postFields";
 
 // Code mode post: writer రాసిన HTML document (head + body) → మనం దాచేవి:
-//   html: <div data-post-body class="body classes">…sanitized body…</div>
+//   html: <div data-post-root lang="…"><div data-post-body class="body classes">…sanitized body…</div></div>
 //   css:  Tailwind compile (tailwindEngine.buildCss) కి ఇచ్చే theme + సొంత CSS
 // Scripts ఎప్పుడూ run కావు: Tailwind Play CDN, tailwind.config JS కూడా. Config ని text గా చదువుతాం.
 
@@ -22,6 +22,8 @@ export type ParsedSource = {
 };
 
 export const BODY_ATTR = "data-post-body";
+/** <html> కి బదులు: lang, dir, class ఇక్కడ. `html[lang="te"] .x` లాంటి CSS దీనికి match అవుతుంది */
+export const ROOT_ATTR = "data-post-root";
 
 const purify = DOMPurify(window);
 
@@ -68,11 +70,16 @@ export function safeCss(css: string) {
     .replace(/expression\s*\(|behavior\s*:|-moz-binding/gi, "");
 }
 
-/** :root / html / body selectors: Shadow DOM లో :host, wrapper div కి */
-function scopeSelectors(css: string) {
+/**
+ * :root / html → [data-post-root], body → [data-post-body] wrapper divs.
+ * ఒక్కో selector ని ఒక్క selector తోనే మార్చాలి: ":root,:host" లాంటి list పెడితే
+ * `html[lang="te"] .en {display:none}` → `:root, …` అయి మొత్తం page దాగిపోతుంది.
+ * Wrapper div iframe preview లో, Shadow DOM reader లో రెండింటిలో ఒకేలా పనిచేస్తుంది.
+ */
+export function scopeSelectors(css: string) {
   return css
-    .replace(/:root\b/g, ":root,:host")
-    .replace(/(^|[\s,}>+~(])html(?=[\s,{.:#[>+~)])/g, "$1:root,:host")
+    .replace(/:root\b/g, `[${ROOT_ATTR}]`)
+    .replace(/(^|[\s,}>+~(])html(?=[\s,{.:#[>+~)])/g, `$1[${ROOT_ATTR}]`)
     .replace(/(^|[\s,}>+~(])body(?=[\s,{.:#[>+~)])/g, `$1[${BODY_ATTR}]`);
 }
 
@@ -132,7 +139,16 @@ export function parseSource(source: string): ParsedSource {
   if (bodyStyle) wrapper.setAttribute("style", bodyStyle);
   wrapper.append(...Array.from(doc.body.childNodes));
 
-  const html = sanitizeCustomBody(wrapper.outerHTML);
+  // <html lang="en" class="…"> → root wrapper (lang మీద ఆధారపడే CSS కోసం)
+  const root = doc.createElement("div");
+  root.setAttribute(ROOT_ATTR, "");
+  for (const name of ["lang", "dir", "class", "style"]) {
+    const value = doc.documentElement.getAttribute(name);
+    if (value) root.setAttribute(name, value);
+  }
+  root.append(wrapper);
+
+  const html = sanitizeCustomBody(root.outerHTML);
 
   const keywords = normalizeTags(
     (doc.querySelector('meta[name="keywords"]')?.getAttribute("content") ?? "").split(","),
@@ -156,7 +172,7 @@ export function parseSource(source: string): ParsedSource {
 export function sanitizeCustomBody(html: string) {
   return purify.sanitize(html, {
     ADD_TAGS: ["iframe"],
-    ADD_ATTR: ["target", "allowfullscreen", "loading", BODY_ATTR],
+    ADD_ATTR: ["target", "allowfullscreen", "loading", BODY_ATTR, ROOT_ATTR],
     FORBID_TAGS: [
       "script", "style", "link", "meta", "base", "form", "input", "button", "select",
       "textarea", "object", "embed", "frame", "frameset", "noscript", "template",
