@@ -37,6 +37,10 @@ export default function WriterLayout() {
         <Link to="/" className="underline">
           WeAtBlog
         </Link>
+        {" · "}
+        <Link to="/story" className="underline">
+          WeAtBlog Story
+        </Link>
       </footer>
     </div>
   );

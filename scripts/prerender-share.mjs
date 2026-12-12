@@ -20,6 +20,15 @@ const DEFAULT_IMAGE = `${SITE}/og-image.png`;
 const API = "https://firestore.googleapis.com/v1/projects/weatblog/databases/(default)/documents";
 const DIST = new URL("../dist/", import.meta.url);
 
+const STATIC_PAGES = [
+  {
+    path: "story",
+    title: "The WeAtBlog Story · Learning in public, from code to crop",
+    description:
+      "A software engineer preparing to farm 14 acres of black soil in Andhra Pradesh, writing what he learns about farming and technology, one lesson at a time.",
+  },
+];
+
 const START = "<!-- share:start";
 const END = "<!-- share:end -->";
 
@@ -156,6 +165,24 @@ async function writePage(path, html) {
 
 async function main() {
   const template = await readFile(new URL("index.html", DIST), "utf8");
+
+  // Site pages (Firestore అవసరం లేదు): src/pages/StoryPage.tsx text తో సరిపోవాలి
+  for (const page of STATIC_PAGES) {
+    await writePage(
+      `${page.path}.html`,
+      withTags(
+        template,
+        shareTags({
+          title: page.title,
+          description: page.description,
+          url: `${SITE}/${page.path}`,
+          image: DEFAULT_IMAGE,
+          imageIsLarge: true,
+        }),
+      ),
+    );
+  }
+
   const [handles, posts] = await Promise.all([listHandles(), listPublishedPosts()]);
 
   const postsByOwner = new Map();

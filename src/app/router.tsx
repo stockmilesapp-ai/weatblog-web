@@ -2,6 +2,7 @@ import { createBrowserRouter, redirect } from "react-router";
 import StudioLayout from "@/app/layouts/StudioLayout";
 import PublicLayout from "@/app/layouts/PublicLayout";
 import WriterLayout from "@/app/layouts/WriterLayout";
+import StoryPage from "@/pages/StoryPage";
 import HomePage from "@/pages/HomePage";
 import NotFoundPage from "@/pages/NotFoundPage";
 
@@ -27,7 +28,10 @@ export const router = createBrowserRouter([
   // WeAtBlog site: header తో
   {
     Component: PublicLayout,
-    children: [{ index: true, Component: HomePage }],
+    children: [
+      { index: true, Component: HomePage },
+      { path: "story", Component: StoryPage },
+    ],
   },
 
   // Writer studio: login కాకపోతే StudioLayout Google login card చూపిస్తుంది
