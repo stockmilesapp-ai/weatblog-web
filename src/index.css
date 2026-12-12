@@ -1,4 +1,31 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* prose రంగులు మన theme tokens నుంచి: editor, post page అన్ని themes లో సరిగ్గా.
+   @utility కాబట్టి plugin ఇచ్చే default prose రంగుల కంటే ఇవే గెలుస్తాయి */
+@utility prose-theme {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-lead: var(--color-muted);
+  --tw-prose-links: var(--color-brand);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-counters: var(--color-muted);
+  --tw-prose-bullets: var(--color-muted);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quotes: var(--color-ink);
+  --tw-prose-quote-borders: var(--color-brand);
+  --tw-prose-captions: var(--color-muted);
+  --tw-prose-kbd: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-pre-code: var(--color-ink);
+  --tw-prose-pre-bg: var(--color-surface);
+  --tw-prose-th-borders: var(--color-line);
+  --tw-prose-td-borders: var(--color-line);
+
+  & pre {
+    border: 1px solid var(--color-line);
+  }
+}
 
 /* Semantic రంగులు: components లో bg-page, text-ink, bg-brand లాంటివే వాడాలి */
 @theme {
@@ -65,5 +92,85 @@
   body {
     background: var(--color-page);
     color: var(--color-ink);
+  }
+
+  .tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--color-muted);
+    float: left;
+    pointer-events: none;
+    height: 0;
+  }
+}
+
+/* Callout: editor లోనూ, reader page లోనూ ఒకేలా. రంగు type ని బట్టి */
+@layer components {
+  [data-callout] {
+    --callout: var(--color-info);
+    margin-block: 1.5em;
+    border-inline-start: 4px solid var(--callout);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, var(--callout) 10%, transparent);
+    padding: 0.75em 1.25em;
+  }
+  [data-callout] > :first-child {
+    margin-top: 0;
+  }
+  [data-callout] > :last-child {
+    margin-bottom: 0;
+  }
+  [data-callout="success"] {
+    --callout: var(--color-success);
+  }
+  [data-callout="warning"] {
+    --callout: var(--color-warning);
+  }
+  [data-callout="danger"] {
+    --callout: var(--color-danger);
+  }
+
+  /* YouTube: 16:9, పూర్తి వెడల్పు */
+  [data-youtube-video] {
+    margin-block: 2em;
+  }
+  [data-youtube-video] iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 0.5rem;
+  }
+
+  /* Tables: చిన్న screen లో పక్కకి scroll */
+  .prose .tableWrapper {
+    overflow-x: auto;
+  }
+  /* Reader page: wrapper లేదు, table తానే scroll */
+  .post-body table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .prose table {
+    margin-block: 1.5em;
+  }
+  .prose :is(td, th) {
+    border: 1px solid var(--color-line);
+    padding: 0.4em 0.75em;
+    vertical-align: top;
+  }
+  .prose th {
+    background: var(--color-surface);
+  }
+  .prose :is(td, th) > p {
+    margin: 0;
+  }
+  .tiptap .selectedCell {
+    background: color-mix(in oklab, var(--color-brand) 12%, transparent);
+  }
+  .tiptap [data-youtube-video].ProseMirror-selectednode {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
   }
 }

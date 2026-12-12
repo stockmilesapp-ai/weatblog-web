@@ -27,34 +27,46 @@ service cloud.firestore {
     }
 
     // Platform admin = role set by hand in the console, and the account itself must be active.
+    // (A missing user doc or signed-out request makes this an error = not admin.)
+    // Used only in users/: each call is a get(), and many of them made the ruleset
+    // "too complex to compile". The admin reads posts like any reader.
     function isPlatformAdmin() {
-      return signedIn()
-        && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.role == 'platform_admin'
-        && get(userPath(request.auth.uid)).data.status == 'active';
+      let me = get(userPath(request.auth.uid)).data;
+      return me.get('role', '') == 'platform_admin' && me.status == 'active';
     }
 
-    // Keep in sync with RESERVED_HANDLES in src/features/writers/handle.ts
-    function isReservedHandle(handle) {
-      return handle in [
-          'weatblog', 'admin', 'administrator', 'platform_admin', 'studio',
+    // Same rule as HANDLE_PATTERN in the app: 3-30 chars, a-z, 0-9, _
+    // Reserved list: keep in sync with RESERVED_HANDLES in src/features/writers/handle.ts
+    function isValidHandle(handle) {
+      return handle is string
+        && handle.matches('[a-z0-9_]{3,30}')
+        && !handle.matches('.*weatblog.*')
+        && !(handle in [
+          'admin', 'administrator', 'platform_admin', 'studio',
           'support', 'help', 'official', 'team', 'staff', 'moderator',
           'api', 'login', 'logout', 'signup', 'account', 'settings',
           'about', 'contact', 'privacy', 'terms', 'security', 'root',
           'system', 'null', 'undefined'
-        ]
-        || handle.matches('.*weatblog.*');
+        ]);
     }
 
-    // Same rule as HANDLE_PATTERN in the app: 3-30 chars, a-z, 0-9, _
-    function isValidHandle(handle) {
-      return handle is string
-        && handle.matches('[a-z0-9_]{3,30}')
-        && !isReservedHandle(handle);
+    // Only active writers (and the active admin) can create posts and images.
+    function isActiveWriter() {
+      return signedIn()
+        && get(userPath(request.auth.uid)).data.status == 'active';
     }
 
-    function isOptionalString(value, maxSize) {
-      return value == null || (value is string && value.size() <= maxSize);
+    function postPath(postId) {
+      return /databases/$(database)/documents/posts/$(postId);
+    }
+
+    function draftPath(postId) {
+      return /databases/$(database)/documents/drafts/$(postId);
+    }
+
+    // Post ids are Firestore auto-IDs made in the browser: 20 letters/digits, no "/".
+    function isPostId(postId) {
+      return postId is string && postId.matches('[A-Za-z0-9]{20}');
     }
 
     // ---------- users/{uid} ----------
@@ -64,6 +76,10 @@ service cloud.firestore {
 
       function changedKeys() {
         return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function isOptionalString(value, maxSize) {
+        return value == null || (value is string && value.size() <= maxSize);
       }
 
       // Read: yourself, the platform admin, or anyone for an active writer (public writer pages).
@@ -97,7 +113,8 @@ service cloud.firestore {
       // and deletes handles/{old}, and only active writers can have a handle.
       function isHandleChangeOk() {
         let next = request.resource.data.handle;
-        let prev = resource.data.handle;
+        // get(): old user docs may not have a handle field at all
+        let prev = resource.data.get('handle', null);
         return resource.data.status == 'active'
           && isValidHandle(next)
           && getAfter(handlePath(next)).data.uid == uid
@@ -128,14 +145,224 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && get(userPath(request.auth.uid)).data.status == 'active'
-        && getAfter(userPath(request.auth.uid)).data.handle == handle;
+        && getAfter(userPath(request.auth.uid)).data.get('handle', null) == handle;
 
       // Release: only the owner, and only when moving to another handle (freed immediately).
       allow delete: if signedIn()
         && resource.data.uid == request.auth.uid
-        && getAfter(userPath(request.auth.uid)).data.handle != handle;
+        && getAfter(userPath(request.auth.uid)).data.get('handle', null) != handle;
 
       allow update: if false;
+    }
+
+    // ---------- images/{imageId} ----------
+    // Written by uploadImage() in src/features/images/images.ts, in one batch:
+    //   images/{id}     full  (1600px): ownerUid, postId, mime, variant, width, height, bytes, createdAt
+    //   images/{id}_sm  small (400px):  ownerUid, postId, mime, variant, bytes, createdAt
+    //   drafts/{postId} with {id} added to imageIds
+    // {id} is a Firestore auto-ID: 20 letters/digits.
+
+    match /images/{imageId} {
+
+      // images/{id} (full, 1600px) or images/{id}_sm (small, 400px). Same checks, fewer branches:
+      // the rules compiler has a size limit, so values are computed once with let.
+      function isValidImage(data) {
+        let full = imageId.matches('[A-Za-z0-9]{20}');
+        let keys = full
+          ? ['ownerUid', 'postId', 'mime', 'variant', 'width', 'height', 'bytes', 'createdAt']
+          : ['ownerUid', 'postId', 'mime', 'variant', 'bytes', 'createdAt'];
+        return (full || imageId.matches('[A-Za-z0-9]{20}_sm'))
+          && data.keys().hasOnly(keys)
+          && data.keys().hasAll(keys)
+          && data.variant == (full ? 'full' : 'small')
+          && data.mime in ['image/webp', 'image/jpeg']
+          && data.bytes is bytes
+          && data.bytes.size() > 0
+          && data.bytes.size() <= 700 * 1024
+          && isPostId(data.postId)
+          && data.createdAt == request.time
+          && (!full || (data.width is int && data.width > 0 && data.width <= 1600
+            && data.height is int && data.height > 0 && data.height <= 1600));
+      }
+
+      // Only in the same batch that lists this image in the owner's draft.
+      // images/abc_sm and images/abc both belong to id "abc" in the draft's imageIds.
+      function isInOwnDraft(postId) {
+        let draft = getAfter(draftPath(postId)).data;
+        return draft.ownerUid == request.auth.uid
+          && imageId.split('_')[0] in draft.imageIds;
+      }
+
+      // Anyone once the post that uses it is published (reader page).
+      function isInPublishedPost() {
+        let post = get(postPath(resource.data.postId)).data;
+        return post.status == 'published' && post.ownerUid == resource.data.ownerUid;
+      }
+
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isInPublishedPost();
+
+      allow create: if isActiveWriter()
+        && request.resource.data.ownerUid == request.auth.uid
+        && isValidImage(request.resource.data)
+        && isInOwnDraft(request.resource.data.postId);
+
+      // Images never change: a new picture is a new id.
+      allow update: if false;
+
+      // resource == null: already gone. A cleanup batch must not fail because of it.
+      allow delete: if signedIn()
+        && (resource == null || resource.data.ownerUid == request.auth.uid);
+    }
+
+    // ---------- drafts/{postId} ----------
+    // ownerUid, imageIds, updatedAt. Grows as the post editor saves more fields.
+
+    match /drafts/{postId} {
+
+      function isValidDraft(data) {
+        return data.imageIds is list
+          && data.imageIds.size() <= 200
+          && data.updatedAt == request.time;
+      }
+
+      // get of a missing draft is fine (nothing to see); lists only your own
+      allow get: if signedIn()
+        && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow list: if signedIn()
+        && resource.data.ownerUid == request.auth.uid;
+
+      allow create: if isActiveWriter()
+        && isPostId(postId)
+        && request.resource.data.keys().hasOnly(['ownerUid', 'imageIds', 'updatedAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && isValidDraft(request.resource.data);
+
+      // Owner only; ownerUid can never change.
+      allow update: if isActiveWriter()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['imageIds', 'updatedAt'])
+        && isValidDraft(request.resource.data);
+
+      allow delete: if signedIn()
+        && (resource == null || resource.data.ownerUid == request.auth.uid);
+    }
+
+    // ---------- posts/{postId} ----------
+    // Card: ownerUid, title, slug, status, format, tags, excerpt, coverImageId, imageIds, wordCount,
+    //       readingMinutes, createdAt, updatedAt, publishedAt
+    // Body: posts/{postId}/body/main { html, updatedAt }  (saved in the same batch)
+    //       Code posts (format 'html'): { html, css, source, updatedAt }
+    // Revisions: posts/{postId}/revisions/{id} { title, source, savedAt } (code posts, last 5)
+
+    match /posts/{postId} {
+
+      function isValidPost(data) {
+        return data.keys().hasOnly([
+            'ownerUid', 'title', 'slug', 'status', 'format', 'tags', 'excerpt', 'coverImageId',
+            'imageIds', 'wordCount', 'readingMinutes', 'createdAt', 'updatedAt', 'publishedAt'])
+          // Topics: up to 5 (the app keeps each one short, lowercase a-z 0-9 -)
+          && data.get('tags', []) is list
+          && data.get('tags', []).size() <= 5
+          && data.get('format', 'rich') in ['rich', 'html']
+          && data.title is string && data.title.size() <= 150
+          && data.status in ['draft', 'published']
+          && (data.slug == null || (data.slug is string && data.slug.matches('[a-z0-9-]{1,80}')))
+          && data.excerpt is string && data.excerpt.size() <= 300
+          && (data.coverImageId == null || data.coverImageId is string)
+          && data.imageIds is list && data.imageIds.size() <= 200
+          && data.wordCount is int && data.wordCount >= 0
+          && data.readingMinutes is int && data.readingMinutes >= 0
+          && (data.publishedAt == null || data.publishedAt is timestamp)
+          && data.updatedAt == request.time
+          // A published post needs a title and a link
+          && (data.status == 'draft' || (data.title.size() > 0 && data.slug is string));
+      }
+
+      // Missing post: the editor checks whether an id is new. Published: everyone.
+      allow get: if resource == null
+        || resource.data.status == 'published'
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+      // Queries must filter on status == 'published' or on your own ownerUid.
+      allow list: if resource.data.status == 'published'
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isActiveWriter()
+        && isPostId(postId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.publishedAt == null
+          || request.resource.data.publishedAt == request.time)
+        && isValidPost(request.resource.data);
+
+      // Owner only. ownerUid, createdAt never change; publishedAt is set once.
+      allow update: if isActiveWriter()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (request.resource.data.publishedAt == resource.data.publishedAt
+          || (resource.data.publishedAt == null && request.resource.data.publishedAt == request.time))
+        && (resource.data.slug == null || request.resource.data.slug == resource.data.slug)
+        // A post stays the same kind (editor or code) for life
+        && request.resource.data.get('format', 'rich') == resource.data.get('format', 'rich')
+        && isValidPost(request.resource.data);
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /body/{docId} {
+
+        // Read with the post: published for everyone, drafts for the owner.
+        function canRead() {
+          let post = get(postPath(postId)).data;
+          return post.status == 'published'
+            || (signedIn() && post.ownerUid == request.auth.uid);
+        }
+
+        allow read: if canRead();
+
+        // html (all posts); css + source (code posts). Together under ~1 MB.
+        function isValidBody(data) {
+          let css = data.get('css', '');
+          let source = data.get('source', '');
+          return data.keys().hasOnly(['html', 'css', 'source', 'updatedAt'])
+            && data.html is string
+            && data.html.size() <= 900000
+            && css is string
+            && source is string
+            && data.html.size() + css.size() + source.size() <= 950000
+            && data.updatedAt == request.time;
+        }
+
+        // Written in the same batch as the post card, so check the post as it will be.
+        allow create, update: if signedIn()
+          && docId == 'main'
+          && getAfter(postPath(postId)).data.ownerUid == request.auth.uid
+          && isValidBody(request.resource.data);
+
+        allow delete: if signedIn()
+          && (resource == null || get(postPath(postId)).data.ownerUid == request.auth.uid);
+      }
+
+      // Code post versions: only the owner sees and restores them.
+      match /revisions/{revId} {
+
+        allow read: if signedIn() && get(postPath(postId)).data.ownerUid == request.auth.uid;
+
+        // Saved in the same batch as the post update
+        allow create: if signedIn()
+          && getAfter(postPath(postId)).data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['title', 'source', 'savedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.source is string
+          && request.resource.data.source.size() <= 900000
+          && request.resource.data.savedAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if signedIn()
+          && (resource == null || get(postPath(postId)).data.ownerUid == request.auth.uid);
+      }
     }
   }
 }

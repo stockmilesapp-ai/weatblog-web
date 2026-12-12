@@ -1,17 +1,26 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import StudioLayout from "@/app/layouts/StudioLayout";
 import PublicLayout from "@/app/layouts/PublicLayout";
 import WriterLayout from "@/app/layouts/WriterLayout";
 import HomePage from "@/pages/HomePage";
 import NotFoundPage from "@/pages/NotFoundPage";
-import WriterHomePage from "@/pages/writer/WriterHomePage";
-import WriterPostPage from "@/pages/writer/WriterPostPage";
+
+// Reader pages: sanitize + parser తో కలిపి విడి chunk
+const writer = {
+  home: () => import("@/pages/writer/WriterHomePage").then((m) => m.default),
+  post: () => import("@/pages/writer/WriterPostPage").then((m) => m.default),
+};
 
 // Studio pages చదివేవాళ్ళకి download కాకూడదు: అవసరమైనప్పుడే load
 const studio = {
-  dashboard: () => import("@/pages/studio/DashboardPage").then((m) => m.default),
+  dashboard: () =>
+    import("@/pages/studio/DashboardPage").then((m) => m.default),
   posts: () => import("@/pages/studio/PostsPage").then((m) => m.default),
-  newPost: () => import("@/pages/studio/NewPostPage").then((m) => m.default),
+  editPost: () => import("@/pages/studio/EditPostPage").then((m) => m.default),
+  users: {
+    dashboard: () =>
+      import("@/pages/users/DashboardPage").then((m) => m.default),
+  },
 };
 
 export const router = createBrowserRouter([
@@ -33,7 +42,50 @@ export const router = createBrowserRouter([
         path: "posts",
         children: [
           { index: true, lazy: { Component: studio.posts } }, // /studio/posts
-          { path: "new", lazy: { Component: studio.newPost } }, // /studio/posts/new
+          // /studio/posts/new → కొత్త id తో edit page కి. Refresh చేసినా అదే draft
+          {
+            path: "new",
+            loader: async ({ request }) => {
+              const { newPostId } = await import("@/features/posts/posts");
+              // ?format=html → Code mode
+              const format = new URL(request.url).searchParams.get("format");
+              const query = format === "html" ? "?format=html" : "";
+              throw redirect(`/studio/posts/${newPostId()}/edit${query}`);
+            },
+          },
+          { path: ":postId/edit", lazy: { Component: studio.editPost } },
+        ],
+      },
+      {
+        path: "users",
+        children: [
+          {
+            index: true,
+            // Loader: route బయట, lazy లోపల కాదు. Data fetch ఇక్కడ కాదు,
+            // useUsersStore లో (fetchUsers) — login restore అయ్యేవరకు ఆగడం, platform_admin
+            // కాని వాళ్ళని component render అవ్వకముందే /studio కి తిప్పి పంపడం ఇక్కడ పని
+            loader: async () => {
+              const { auth, isPlatformAdmin } = await import(
+                "@/features/auth/auth"
+              );
+              await auth.authStateReady();
+
+              const user = auth.currentUser;
+              // Login కాకపోతే StudioLayout login card చూపిస్తుంది, ఇక్కడ redirect వద్దు
+              if (!user) return null;
+
+              const { getAccount } = await import(
+                "@/features/account/account"
+              );
+              const account = await getAccount(user.uid);
+              if (!isPlatformAdmin(account)) {
+                throw redirect("/studio");
+              }
+
+              return null;
+            },
+            lazy: { Component: studio.users.dashboard },
+          },
         ],
       },
     ],
@@ -46,8 +98,8 @@ export const router = createBrowserRouter([
     path: ":handle",
     Component: WriterLayout,
     children: [
-      { index: true, Component: WriterHomePage },
-      { path: ":slug", Component: WriterPostPage },
+      { index: true, lazy: { Component: writer.home } },
+      { path: ":slug", lazy: { Component: writer.post } },
     ],
   },
 

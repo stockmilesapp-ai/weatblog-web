@@ -7,12 +7,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { WeAtBlogLogo } from "../logo";
+import { useAuthStore } from "@/app/store/useAuthStore";
+import type { AuthUser } from "@/features/auth/auth";
 
 export type SideNavLink = {
   to: string;
   label: string;
   icon: LucideIcon;
   end?: boolean;
+  checkVisible?: (user: AuthUser | null) => boolean;
 };
 
 type SideNavProps = {
@@ -51,6 +54,12 @@ export function SideNav({
   // collapsed అయితే label కనిపించదు, కానీ screen reader కి పేరు చెప్పాలి: md:sr-only
   const labelClass = collapsed ? "md:sr-only" : "";
 
+  // Store ని ఒక్కసారే subscribe చేయాలి: role రాగానే nav కూడా అప్‌డేట్ అవ్వాలి
+  const user = useAuthStore((state) => state.user);
+  const visibleLinks = links.filter(
+    ({ checkVisible }) => !checkVisible || checkVisible(user),
+  );
+
   return (
     <>
       {/* Backdrop: drawer బయట tap చేస్తే మూసేయాలి */}
@@ -86,7 +95,7 @@ export function SideNav({
           aria-label="Studio"
           className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden p-3"
         >
-          {links.map(({ to, label, icon: Icon, end }) => (
+          {visibleLinks.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

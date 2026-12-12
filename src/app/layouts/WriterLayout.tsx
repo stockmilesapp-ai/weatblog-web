@@ -1,4 +1,4 @@
-import { Link, Outlet, useParams } from "react-router";
+import { Link, Outlet, ScrollRestoration, useParams } from "react-router";
 import { toHandle } from "@/features/writers/handle";
 import NotFoundPage from "@/pages/NotFoundPage";
 
@@ -28,6 +28,8 @@ export default function WriterLayout() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <Outlet />
       </main>
+      {/* Back నొక్కితే అదే scroll position (feed, writer page lists) */}
+      <ScrollRestoration />
 
       <footer className="py-6 text-center text-xs text-muted">
         Made with{" "}

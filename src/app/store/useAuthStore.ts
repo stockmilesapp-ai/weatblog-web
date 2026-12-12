@@ -7,6 +7,7 @@ import {
   watchAuthUser,
   type AuthUser,
 } from "@/features/auth/auth";
+import { ensureUser } from "@/features/account/account";
 
 // loading: page refresh అయినప్పుడు Firebase కి user ఎవరో ఇంకా తెలియదు.
 // ఈ సమయంలో login card చూపిస్తే, login అయిన user కి ఒక్క క్షణం అది మెరుస్తుంది.
@@ -53,11 +54,29 @@ export function startAuthListener() {
   started = true;
 
   watchAuthUser((user) => {
-    useAuthStore.setState({
-      user,
-      status: user ? "signed-in" : "signed-out",
-      ...(user ? { error: null } : {}),
-    });
+    useAuthStore.setState({ status: "loading" });
+    // Logout: Firestore తో పనిలేదు, వెంటనే signed-out
+    if (!user) {
+      useAuthStore.setState({ user: null, status: "signed-out" });
+      return;
+    }
+
+    ensureUser(user)
+      .then((account) => {
+        useAuthStore.setState({
+          user: { ...user, role: account.role },
+          status: "signed-in",
+          error: null,
+        });
+      })
+      .catch((err) => {
+        console.error("ensureUser failed", err);
+        useAuthStore.setState({
+          user: null,
+          status: "signed-out",
+          error: "Couldn't load your account. Please try again.",
+        });
+      });
   });
 
   checkRedirectResult().catch((error) => {

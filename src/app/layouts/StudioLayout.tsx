@@ -1,18 +1,20 @@
 import { Suspense, useCallback, useState } from "react";
 import { Outlet } from "react-router";
-import { FileText, LayoutDashboard, Loader2 } from "lucide-react";
+import { FileText, LayoutDashboard, Loader2, Users } from "lucide-react";
 import { GoogleLoginCard } from "@/shared/ui/cards/GoogleLogin";
 import { Header } from "@/shared/ui/fields/Header";
 import { SideNav, type SideNavLink } from "@/shared/ui/fields/SideNav";
 import { useAuthStore } from "../store/useAuthStore";
 import { useSideNavStore } from "../store/useSideNavStore";
 import { UserMenu } from "./UserMenu";
+import { isPlatformAdmin } from "@/features/auth/auth";
 
 const SIDE_NAV_ID = "studio-side-nav";
 
 const links: SideNavLink[] = [
   { to: "/studio", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/studio/posts", label: "Posts", icon: FileText },
+  { to: "/studio/users", label: "Users", icon: Users, checkVisible: isPlatformAdmin },
 ];
 
 function Spinner() {

@@ -41,6 +41,13 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff,woff2}"],
+        // Code editor (Monaco, Tailwind compiler, workers) studio లో మాత్రమే: readers offline cache లోకి వద్దు
+        globIgnores: [
+          "**/CodePostForm-*",
+          "**/*.worker-*",
+          "**/editor.worker-*",
+          "**/monaco*",
+        ],
         navigateFallback: "/index.html",
         // /__/auth/* Firebase login handler: Service Worker దీన్ని పట్టుకోకూడదు
         navigateFallbackDenylist: [/^\/__\//],
@@ -61,8 +68,14 @@ export default defineConfig({
       },
     }),
   ],
+  // Monaco workers (?worker) dev pre-bundle లో పనిచేయవు: Monaco ని అలాగే serve చేయాలి
+  optimizeDeps: { exclude: ["monaco-editor", "monaco-esm"] },
   resolve: {
     // "@/..." అంటే "src/..."
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Monaco లోని కావాల్సిన భాగాలు మాత్రమే (src/features/code-editor/monacoLean.ts)
+      "monaco-esm": fileURLToPath(new URL("./node_modules/monaco-editor/esm/vs", import.meta.url)),
+    },
   },
 });

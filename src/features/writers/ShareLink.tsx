@@ -6,13 +6,15 @@ import { handleError } from "./handle";
 
 type ShareLinkProps = {
   handle: string;
+  /** false: ఇంకా Firestore లో లేదు (సూచన మాత్రమే). మొదటి నుంచే edit form, "Claim link" */
+  saved?: boolean;
   // Save నొక్కితే. Promise ఇస్తే save అయ్యేవరకు button loading లో ఉంటుంది
   onSave: (handle: string) => void | Promise<void>;
 };
 
 // Writer page link: చూపించడం, copy చేయడం, @ తర్వాత భాగం అక్కడికక్కడే మార్చడం
-export function ShareLink({ handle, onSave }: ShareLinkProps) {
-  const [editing, setEditing] = useState(false);
+export function ShareLink({ handle, saved = true, onSave }: ShareLinkProps) {
+  const [editing, setEditing] = useState(!saved);
   const [draft, setDraft] = useState(handle);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,7 +46,7 @@ export function ShareLink({ handle, onSave }: ShareLinkProps) {
       setError(problem);
       return;
     }
-    if (next === handle) {
+    if (next === handle && saved) {
       stopEditing();
       return;
     }
@@ -52,8 +54,13 @@ export function ShareLink({ handle, onSave }: ShareLinkProps) {
     try {
       await onSave(next);
       stopEditing();
-    } catch {
-      setError("Couldn't save your link. Please try again.");
+    } catch (e) {
+      console.error("save handle failed", e);
+      setError(
+        e instanceof Error && e.name === "HandleTakenError"
+          ? e.message
+          : "Couldn't save your link. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -96,11 +103,13 @@ export function ShareLink({ handle, onSave }: ShareLinkProps) {
         />
         <div className="flex gap-2">
           <Button type="submit" size="sm" icon={Check} loading={saving} className="h-10">
-            Save
+            {saved ? "Save" : "Claim link"}
           </Button>
-          <Button variant="ghost" size="sm" onClick={stopEditing} disabled={saving} className="h-10">
-            Cancel
-          </Button>
+          {saved && (
+            <Button variant="ghost" size="sm" onClick={stopEditing} disabled={saving} className="h-10">
+              Cancel
+            </Button>
+          )}
         </div>
       </form>
     );

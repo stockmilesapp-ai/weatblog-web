@@ -11,6 +11,15 @@ import {
 } from "firebase/auth";
 import { app } from "@/shared/lib/firebase";
 
+export type Account = {
+  uid: string;
+  displayName: string | null;
+  photoURL: string | null;
+  role: "writer" | "platform_admin";
+  status: "pending" | "active" | "blocked";
+  handle: string | null;
+};
+
 // Firebase Auth ని ఇక్కడ మాత్రమే వాడాలి: మిగతా app అంతా useAuthStore ద్వారా
 export const auth = getAuth(app);
 
@@ -19,14 +28,26 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 // Store లో Firebase User object కాకుండా ఈ plain fields మాత్రమే
-export type AuthUser = {
+export type AuthIdentity = {
   uid: string;
   name: string | null;
   email: string | null;
   photoURL: string | null;
 };
 
-function toAuthUser(user: User): AuthUser {
+// role Firestore నుండి వస్తుంది (ensureUser తర్వాత), Firebase Auth లో లేదు
+export type AuthUser = AuthIdentity & {
+  role: Account["role"];
+};
+
+// SideNav (link కనిపించడం/లేకపోవడం) మరియు router loader (route access) రెండింటికీ ఇదే check
+export function isPlatformAdmin(
+  user: { role: Account["role"] } | null,
+): boolean {
+  return user?.role === "platform_admin";
+}
+
+function toAuthIdentity(user: User): AuthIdentity {
   return {
     uid: user.uid,
     name: user.displayName,
@@ -58,8 +79,11 @@ export function signOutUser(): Promise<void> {
 }
 
 // Login / logout / page refresh: ప్రతిసారీ callback వస్తుంది. Unsubscribe function return
-export function watchAuthUser(callback: (user: AuthUser | null) => void) {
-  return onAuthStateChanged(auth, (user) => callback(user ? toAuthUser(user) : null));
+// role ఇక్కడ తెలియదు (Firestore నుండి వస్తుంది), అందుకే identity మాత్రమే పంపుతుంది
+export function watchAuthUser(callback: (user: AuthIdentity | null) => void) {
+  return onAuthStateChanged(auth, (user) =>
+    callback(user ? toAuthIdentity(user) : null),
+  );
 }
 
 // Redirect తో login అయితే, తిరిగి వచ్చాక error ఏమైనా ఉంటే ఇక్కడే తెలుస్తుంది
