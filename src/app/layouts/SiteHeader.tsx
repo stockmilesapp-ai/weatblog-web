@@ -15,7 +15,7 @@ export function SiteHeader({ handle }: { handle?: string }) {
             className={({ isActive }) =>
               `shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${
                 isActive
-                  ? "border-brand bg-brand text-white"
+                  ? "border-brand bg-brand text-on-brand"
                   : "border-line text-ink hover:border-brand hover:text-brand"
               }`
             }

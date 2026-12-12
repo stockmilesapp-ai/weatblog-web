@@ -23,9 +23,9 @@ const DIST = new URL("../dist/", import.meta.url);
 const STATIC_PAGES = [
   {
     path: "story",
-    title: "The WeAtBlog Story · Learning in public, from code to crop",
+    title: "The WeAtBlog Story · From writing code to growing crops",
     description:
-      "A software engineer preparing to farm 14 acres of black soil in Andhra Pradesh, writing what he learns about farming and technology, one lesson at a time.",
+      "A software engineer going back home to farm 14 acres of black soil in Andhra Pradesh, learning in public. Farming and technology, one lesson at a time.",
   },
 ];
 
