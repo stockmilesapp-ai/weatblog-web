@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build && node scripts/prerender-share.mjs",
     "deploy": "npm run build && npx -y firebase-tools@latest deploy --only hosting --project weatblog",
     "lint": "oxlint",
+    "icons": "pwa-assets-generator",
     "preview": "vite preview"
   },
   "dependencies": {
