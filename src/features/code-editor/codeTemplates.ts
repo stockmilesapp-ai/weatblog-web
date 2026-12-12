@@ -53,6 +53,13 @@ Rules:
   <meta name="keywords" content="topic-one, topic-two"> (up to 5 short topics).
 - Images: <img src="FILE_NAME.jpg" alt="short description" class="…">. I will upload the files.
 - YouTube: <iframe src="https://www.youtube.com/embed/VIDEO_ID" class="aspect-video w-full"></iframe>
-- No forms, buttons, position: fixed, external fonts or external CSS.
+- Two languages (optional), without JavaScript: wrap each text in <span class="en">…</span>
+  and <span class="te">…</span>, add this CSS in the <style> block:
+    html[lang="te"] .en { display: none; }  html:not([lang="te"]) .te { display: none; }
+  and switch buttons (the site handles the click and remembers the choice):
+    <button type="button" data-lang="en" class="… aria-pressed:bg-stone-800 aria-pressed:text-white">EN</button>
+    <button type="button" data-lang="te" class="… aria-pressed:bg-stone-800 aria-pressed:text-white">తెలుగు</button>
+  Set the default language with <html lang="en"> or <html lang="te">.
+- No forms, other buttons, position: fixed, external fonts or external CSS.
 - Notes for me (not for readers) go in HTML comments: <!-- check this number -->
 `;

@@ -15,7 +15,8 @@ export default function WriterLayout() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // @container: code posts full-width కి 100cqw (scrollbar లేని నిజమైన వెడల్పు) ఇక్కడి నుంచి
+    <div className="@container flex min-h-dvh flex-col">
       <header className="border-b border-line bg-surface px-4 py-6">
         <div className="mx-auto max-w-3xl">
           <Link to={`/@${handle}`} className="text-2xl font-bold text-brand">

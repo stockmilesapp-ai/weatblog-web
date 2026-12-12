@@ -52,6 +52,15 @@ purify.addHook("afterSanitizeAttributes", (node) => {
     else if (!/^(https:|data:image\/)/i.test(el.getAttribute("src") ?? "")) el.removeAttribute("src");
     el.setAttribute("loading", "lazy");
   }
+  if (el.tagName === "BUTTON") {
+    // Buttons language switch (data-lang) కోసం మాత్రమే: form పనులు ఏవీ చేయలేవు
+    el.setAttribute("type", "button");
+    for (const name of ["form", "formaction", "formmethod", "formtarget", "formenctype", "name", "value"]) {
+      el.removeAttribute(name);
+    }
+    const lang = el.getAttribute("data-lang");
+    if (lang && !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(lang)) el.removeAttribute("data-lang");
+  }
   if (el.tagName === "A" && /^https?:\/\//i.test(el.getAttribute("href") ?? "")) {
     el.setAttribute("target", "_blank");
     el.setAttribute("rel", "noopener noreferrer nofollow");
@@ -126,7 +135,10 @@ export function parseSource(source: string): ParsedSource {
     script.remove();
   }
   if (removedScripts)
-    warnings.push(`${removedScripts} script(s) removed. Posts can't run JavaScript.`);
+    warnings.push(
+      `${removedScripts} script(s) removed. Posts can't run JavaScript. ` +
+        `For a language switch use <button data-lang="en">, see the Copy AI prompt rules.`,
+    );
 
   const links = doc.querySelectorAll('link[rel="stylesheet"]').length;
   if (links) warnings.push(`${links} external stylesheet(s) (like web fonts) are not loaded.`);
@@ -174,7 +186,7 @@ export function sanitizeCustomBody(html: string) {
     ADD_TAGS: ["iframe"],
     ADD_ATTR: ["target", "allowfullscreen", "loading", BODY_ATTR, ROOT_ATTR],
     FORBID_TAGS: [
-      "script", "style", "link", "meta", "base", "form", "input", "button", "select",
+      "script", "style", "link", "meta", "base", "form", "input", "select",
       "textarea", "object", "embed", "frame", "frameset", "noscript", "template",
     ],
   });

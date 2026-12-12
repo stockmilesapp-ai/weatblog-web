@@ -68,7 +68,9 @@ export default function WriterPostPage() {
         <Link to={`/@${handle}`} className="text-sm text-brand hover:underline">
           ← All stories
         </Link>
-        <div className="relative left-1/2 w-screen -translate-x-1/2">
+        {/* w-screen (100vw) లో scrollbar వెడల్పు కూడా ఉంటుంది → పక్కకి scroll. 100cqw = layout వెడల్పు.
+            overflow-x-clip: post లోని ఏదైనా వెడల్పైన element page ని పక్కకి జరపకూడదు */}
+        <div className="relative left-1/2 w-[100cqw] -translate-x-1/2 overflow-x-clip">
           <CustomHtmlView html={html} css={css} />
         </div>
       </article>

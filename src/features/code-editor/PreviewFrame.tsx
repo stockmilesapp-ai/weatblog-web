@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fillImages } from "@/features/images/fillImages";
+import { wireLangSwitch } from "@/features/posts/langSwitch";
 
 // Live preview: నిజమైన viewport (sm:, md: breakpoints సరిగ్గా పనిచేయాలి) కాబట్టి iframe.
 // sandbox లో allow-scripts లేదు: post లో ఏ script ఉన్నా run కాదు.
@@ -30,6 +31,7 @@ export function PreviewFrame({
     if (style) style.textContent = css;
     doc.body.innerHTML = html;
     fillImages(doc.body);
+    return wireLangSwitch(doc.body);
   }, [html, css, loaded]);
 
   const px = PREVIEW_WIDTHS[width];
