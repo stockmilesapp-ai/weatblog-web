@@ -116,8 +116,9 @@ export default function StoryPage() {
           <span className="shrink-0 text-brand">{TO.place}</span>
         </p>
         <p className="max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
-          I'm a software engineer learning to farm 14 acres of black soil back home. WeAtBlog is
-          my open notebook: every lesson, shared as I learn it.
+          I build software for a living. Now I'm learning to farm 14 acres of black soil back home.
+          Before I sow the first seed, I'm learning the soil, the water and the costs, and sharing
+          every lesson here.
         </p>
 
         <Link
@@ -146,27 +147,6 @@ export default function StoryPage() {
           />
         </Link>
       </header>
-
-      {/* Why */}
-      <section className="flex flex-col gap-5">
-        <h2 className="text-2xl font-bold sm:text-3xl">Why I'm doing this in public</h2>
-        <div className="flex flex-col gap-4 text-lg leading-relaxed">
-          <p>
-            I've spent years as a software engineer, building web applications for a living. Good
-            engineering taught me one habit above all: understand the system before you change it.
-            So before I plant a single seed, I'm studying the soil, the water and the economics of
-            farming, one lesson at a time.
-          </p>
-          <p>
-            Writing it down keeps me honest, and it might save someone else a season of mistakes.
-            If you're a farmer, a gardener, a fellow engineer thinking about going back to the
-            land, or simply curious, this is for you.
-          </p>
-        </div>
-        <blockquote className="border-l-4 border-brand pl-5 text-xl font-medium italic sm:text-2xl">
-          “Learn it properly, then share it freely.”
-        </blockquote>
-      </section>
 
       {/* Two tracks */}
       <section className="flex flex-col gap-6">
