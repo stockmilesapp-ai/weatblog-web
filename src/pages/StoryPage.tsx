@@ -219,37 +219,21 @@ export default function StoryPage() {
         </div>
       </section>
 
-      {/* Family */}
-      <section className="flex flex-col gap-5 rounded-3xl bg-brand/5 p-6 sm:p-10">
-        <h2 className="text-2xl font-bold sm:text-3xl">It started as a gift for my daughter</h2>
-        <p className="max-w-2xl text-lg leading-relaxed">
-          The first reason I built WeAtBlog was to give my daughter a place to find her own voice.
-          She writes about the things that matter to her, on her own page, in her own words.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            to="/@hemitha"
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 font-semibold text-on-brand transition-opacity hover:opacity-90"
-          >
-            Read Hemitha's stories
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-          <Link
-            to="/@veera"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 font-semibold transition-colors hover:border-brand"
-          >
-            Read Veera's stories
-          </Link>
-        </div>
-      </section>
-
       {/* What's next */}
       <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-bold sm:text-3xl">What's next</h2>
         <p className="max-w-2xl text-lg leading-relaxed">
-          Today WeAtBlog is a family blog. It's built so that any writer can have their own page,
-          their own link and their own audience, and it will open to more writers as it grows.
+          Today WeAtBlog is my personal notebook. It's built so that any writer can have their own
+          page, their own link and their own audience, and it will open to more writers as it
+          grows.
         </p>
+        <Link
+          to="/@veera"
+          className="inline-flex w-fit items-center gap-2 rounded-full bg-brand px-5 py-2.5 font-semibold text-on-brand transition-opacity hover:opacity-90"
+        >
+          Read my stories
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
         <p className="flex items-center gap-2 text-muted">
           <MapPin className="size-4 text-brand" aria-hidden="true" />
           Written between a laptop and a field in Andhra Pradesh.
