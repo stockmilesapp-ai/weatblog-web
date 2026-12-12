@@ -1,18 +1,42 @@
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 import { Header } from "@/shared/ui/fields/Header";
 
 // Reader pages అన్నింటికీ ఒకే WeAtBlog header: home, story, writer pages, posts
-export function SiteHeader() {
+//   WeAt Blog  [Story]  /  @veera                     🎨
+// Story: logo పక్కన చిన్న pill (logo పేరులో భాగం అనిపించకూడదు: వేరే font, border)
+// handle: writer pages లో మాత్రమే. పాత writer header band బదులు, sticky కాబట్టి చదువుతున్నప్పుడూ కనిపిస్తుంది
+export function SiteHeader({ handle }: { handle?: string }) {
   return (
-    <Header>
-      <NavLink
-        to="/story"
-        className={({ isActive }) =>
-          `text-sm font-medium hover:text-brand ${isActive ? "text-brand" : "text-ink"}`
-        }
-      >
-        WeAtBlog Story
-      </NavLink>
-    </Header>
+    <Header
+      nav={
+        <div className="ml-2 flex min-w-0 items-center gap-2 sm:ml-3 sm:gap-3">
+          <NavLink
+            to="/story"
+            className={({ isActive }) =>
+              `shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${
+                isActive
+                  ? "border-brand bg-brand text-white"
+                  : "border-line text-ink hover:border-brand hover:text-brand"
+              }`
+            }
+          >
+            Story
+          </NavLink>
+          {handle && (
+            <>
+              <span className="text-muted" aria-hidden="true">
+                /
+              </span>
+              <Link
+                to={`/@${handle}`}
+                className="truncate font-bold text-brand hover:underline sm:text-lg"
+              >
+                @{handle}
+              </Link>
+            </>
+          )}
+        </div>
+      }
+    />
   );
 }

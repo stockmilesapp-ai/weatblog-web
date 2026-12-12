@@ -3,7 +3,7 @@ import { toHandle } from "@/features/writers/handle";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { SiteHeader } from "./SiteHeader";
 
-// Writer page: పైన WeAtBlog header (అన్ని pages కి ఒకటే), కింద ఆ writer header
+// Writer page: WeAtBlog header లోనే @handle
 export default function WriterLayout() {
   const handle = toHandle(useParams().handle);
 
@@ -21,15 +21,8 @@ export default function WriterLayout() {
   return (
     // @container: code posts full-width కి 100cqw (scrollbar లేని నిజమైన వెడల్పు) ఇక్కడి నుంచి
     <div className="@container flex min-h-dvh flex-col">
-      <SiteHeader />
-      <header className="border-b border-line bg-surface px-4 py-6">
-        <div className="mx-auto max-w-3xl">
-          <Link to={`/@${handle}`} className="text-2xl font-bold text-brand">
-            @{handle}
-          </Link>
-          <p className="mt-1 text-sm text-muted">Writer bio goes here.</p>
-        </div>
-      </header>
+      {/* @handle header లోనే: వేరే writer band వద్దు (ఆ స్థలం వృథా). Bio తర్వాత writer profile తో */}
+      <SiteHeader handle={handle} />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <Outlet />
@@ -44,7 +37,7 @@ export default function WriterLayout() {
         </Link>
         {" · "}
         <Link to="/story" className="underline">
-          WeAtBlog Story
+          Story
         </Link>
       </footer>
     </div>
