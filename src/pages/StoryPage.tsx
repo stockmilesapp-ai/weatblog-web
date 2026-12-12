@@ -8,6 +8,7 @@ import {
   MapPin,
   MessageCircle,
   PenLine,
+  Plane,
   Smartphone,
   Sprout,
   Wallet,
@@ -19,11 +20,9 @@ import { getWriter, type Writer } from "@/features/posts/posts";
 // Text మార్చాలంటే ఇక్కడే. Share preview: scripts/prerender-share.mjs (STATIC_PAGES)
 // నిజమైన facts మాత్రమే: కొత్తవి (experience years, companies) Veera ఇస్తేనే add చేయాలి.
 
-const FACTS = [
-  { value: "14 acres", label: "of black soil" },
-  { value: "Andhra Pradesh", label: "back home" },
-  { value: "2028", label: "first season in the field" },
-] as const;
+// Journey: ఎక్కడి నుంచి ఎక్కడికి (flight లాగా)
+const FROM = { place: "New York City", short: "NYC", note: "Writing code" };
+const TO = { place: "Andhra Pradesh", note: "Growing crops" };
 
 const TRACKS = [
   {
@@ -99,8 +98,8 @@ export default function StoryPage() {
           <span className="text-brand">to growing crops.</span>
         </h1>
         <p className="max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
-          A software engineer is going back home to farm 14 acres of black soil, starting with no
-          farming experience at all. WeAtBlog is where every lesson gets written down, in public.
+          I'm a software engineer learning to farm 14 acres of black soil back home. WeAtBlog is
+          my open notebook: every lesson, shared as I learn it.
         </p>
 
         <Link
@@ -131,13 +130,33 @@ export default function StoryPage() {
       </header>
 
       {/* Facts */}
-      <section aria-label="At a glance" className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-        {FACTS.map(({ value, label }) => (
-          <div key={value} className="flex flex-col gap-1 bg-surface p-5">
-            <span className="text-xl font-bold sm:text-2xl">{value}</span>
-            <span className="text-sm text-muted">{label}</span>
-          </div>
-        ))}
+      <section
+        aria-label={`From ${FROM.place} to ${TO.place}`}
+        className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 sm:gap-5 sm:p-6"
+      >
+        <div className="flex min-w-0 flex-col">
+          <span className="text-xs font-semibold tracking-wider text-muted uppercase">From</span>
+          <span className="text-lg font-bold sm:text-2xl">
+            <span className="sm:hidden">{FROM.short}</span>
+            <span className="hidden sm:inline">{FROM.place}</span>
+          </span>
+          <span className="text-sm text-muted">{FROM.note}</span>
+        </div>
+
+        {/* Flight path: చుక్కల గీత మీద విమానం */}
+        <div className="relative flex flex-1 items-center" aria-hidden="true">
+          <span className="w-full border-t-2 border-dashed border-brand/40" />
+          <span className="absolute left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm sm:size-11">
+            <Plane className="size-4 rotate-45 sm:size-5" />
+          </span>
+          <span className="absolute right-0 size-2 rotate-45 border-t-2 border-r-2 border-brand/60" />
+        </div>
+
+        <div className="flex min-w-0 flex-col text-right">
+          <span className="text-xs font-semibold tracking-wider text-muted uppercase">To</span>
+          <span className="text-lg font-bold text-brand sm:text-2xl">{TO.place}</span>
+          <span className="text-sm text-muted">{TO.note}</span>
+        </div>
       </section>
 
       {/* Why */}
