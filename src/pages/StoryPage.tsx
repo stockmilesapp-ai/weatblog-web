@@ -21,8 +21,8 @@ import { getWriter, type Writer } from "@/features/posts/posts";
 // నిజమైన facts మాత్రమే: కొత్తవి (experience years, companies) Veera ఇస్తేనే add చేయాలి.
 
 // Journey: ఎక్కడి నుంచి ఎక్కడికి (flight లాగా)
-const FROM = { place: "New York City", short: "NYC", note: "Writing code" };
-const TO = { place: "Andhra Pradesh", note: "Growing crops" };
+const FROM = { place: "New York City", short: "NYC" };
+const TO = { place: "Andhra Pradesh" };
 
 const TRACKS = [
   {
@@ -97,6 +97,24 @@ export default function StoryPage() {
           <br />
           <span className="text-brand">to growing crops.</span>
         </h1>
+        {/* Subtitle: ఎక్కడి నుంచి ఎక్కడికి, flight path లాగా */}
+        <p
+          className="-mt-2 flex max-w-xl items-center gap-3 text-base font-semibold sm:text-xl"
+          aria-label={`From ${FROM.place} to ${TO.place}`}
+        >
+          <span className="shrink-0">
+            <span className="sm:hidden">{FROM.short}</span>
+            <span className="hidden sm:inline">{FROM.place}</span>
+          </span>
+          <span className="relative flex min-w-12 flex-1 items-center" aria-hidden="true">
+            <span className="w-full border-t-2 border-dashed border-brand/40" />
+            <span className="absolute left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-on-brand sm:size-9">
+              <Plane className="size-4 rotate-45" />
+            </span>
+            <span className="absolute right-0 size-2 rotate-45 border-t-2 border-r-2 border-brand/60" />
+          </span>
+          <span className="shrink-0 text-brand">{TO.place}</span>
+        </p>
         <p className="max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
           I'm a software engineer learning to farm 14 acres of black soil back home. WeAtBlog is
           my open notebook: every lesson, shared as I learn it.
@@ -128,36 +146,6 @@ export default function StoryPage() {
           />
         </Link>
       </header>
-
-      {/* Facts */}
-      <section
-        aria-label={`From ${FROM.place} to ${TO.place}`}
-        className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 sm:gap-5 sm:p-6"
-      >
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs font-semibold tracking-wider text-muted uppercase">From</span>
-          <span className="text-lg font-bold sm:text-2xl">
-            <span className="sm:hidden">{FROM.short}</span>
-            <span className="hidden sm:inline">{FROM.place}</span>
-          </span>
-          <span className="text-sm text-muted">{FROM.note}</span>
-        </div>
-
-        {/* Flight path: చుక్కల గీత మీద విమానం */}
-        <div className="relative flex flex-1 items-center" aria-hidden="true">
-          <span className="w-full border-t-2 border-dashed border-brand/40" />
-          <span className="absolute left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm sm:size-11">
-            <Plane className="size-4 rotate-45 sm:size-5" />
-          </span>
-          <span className="absolute right-0 size-2 rotate-45 border-t-2 border-r-2 border-brand/60" />
-        </div>
-
-        <div className="flex min-w-0 flex-col text-right">
-          <span className="text-xs font-semibold tracking-wider text-muted uppercase">To</span>
-          <span className="text-lg font-bold text-brand sm:text-2xl">{TO.place}</span>
-          <span className="text-sm text-muted">{TO.note}</span>
-        </div>
-      </section>
 
       {/* Why */}
       <section className="flex flex-col gap-5">
