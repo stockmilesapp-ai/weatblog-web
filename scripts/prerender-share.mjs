@@ -12,6 +12,8 @@
 // గమనిక: కొత్త writer / post వస్తే preview కోసం మళ్ళీ build + deploy చేయాలి.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { writerCard, postCard } from "./shareCards.mjs";
 
 const SITE = "https://weatblog.web.app";
 const DEFAULT_IMAGE = `${SITE}/og-image.png`;
@@ -128,6 +130,22 @@ function withTags(template, tags) {
   return template.slice(0, a) + tags + template.slice(b + END.length);
 }
 
+/**
+ * Card PNG → dist/og/<name>.png. URL లో ?v=<hash>: card మారితే WhatsApp కొత్త image తెస్తుంది.
+ * Card పడిపోతే (photo / font సమస్య) null → site default image.
+ */
+async function writeCard(name, make) {
+  try {
+    const png = await make();
+    await writePage(`og/${name}.png`, png);
+    const v = createHash("sha1").update(png).digest("hex").slice(0, 8);
+    return `${SITE}/og/${name}.png?v=${v}`;
+  } catch (err) {
+    console.warn(`[share] card ${name} failed: ${err.message}`);
+    return null;
+  }
+}
+
 async function writePage(path, html) {
   const file = new URL(path, DIST);
   await mkdir(new URL("./", file), { recursive: true });
@@ -172,6 +190,10 @@ async function main() {
       200,
     );
 
+    const writerImage = await writeCard(`w-${handle}`, () =>
+      writerCard({ name, handle, photoURL: photo, count }),
+    );
+
     await writePage(
       `@${handle}.html`,
       withTags(
@@ -180,8 +202,8 @@ async function main() {
           title: `${name} (@${handle}) · WeAtBlog`,
           description,
           url: `${SITE}/@${handle}`,
-          image: photo ?? DEFAULT_IMAGE,
-          imageIsLarge: !photo,
+          image: writerImage ?? DEFAULT_IMAGE,
+          imageIsLarge: true,
           type: "profile",
         }),
       ),
@@ -200,6 +222,16 @@ async function main() {
         .filter(Boolean)
         .join(" · ");
 
+      const postImage = await writeCard(`p-${post.id}`, () =>
+        postCard({
+          title: post.title,
+          name,
+          handle,
+          photoURL: photo,
+          readingMinutes: post.readingMinutes,
+        }),
+      );
+
       await writePage(
         `@${handle}/${post.slug}.html`,
         withTags(
@@ -208,9 +240,9 @@ async function main() {
             title: clip(post.title, 110),
             description: clip(post.excerpt ? `${post.excerpt} — ${meta}` : meta, 200),
             url: `${SITE}/@${handle}/${post.slug}`,
-            // Post images Firestore లో ఉంటాయి (public URL లేదు) → writer photo / site image
-            image: photo ?? DEFAULT_IMAGE,
-            imageIsLarge: !photo,
+            // Post images Firestore లో ఉంటాయి (public URL లేదు) → title + writer తో card
+            image: postImage ?? DEFAULT_IMAGE,
+            imageIsLarge: true,
             type: "article",
             extra:
               (post.publishedAt
