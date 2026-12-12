@@ -23,7 +23,6 @@ const FACTS = [
   { value: "14 acres", label: "of black soil" },
   { value: "Andhra Pradesh", label: "back home" },
   { value: "2028", label: "first season in the field" },
-  { value: "Day 1", label: "of farming knowledge" },
 ] as const;
 
 const TRACKS = [
@@ -132,7 +131,7 @@ export default function StoryPage() {
       </header>
 
       {/* Facts */}
-      <section aria-label="At a glance" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
+      <section aria-label="At a glance" className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
         {FACTS.map(({ value, label }) => (
           <div key={value} className="flex flex-col gap-1 bg-surface p-5">
             <span className="text-xl font-bold sm:text-2xl">{value}</span>
