@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { fillImages } from "@/features/images/fillImages";
 import { wireLangSwitch } from "@/features/posts/langSwitch";
+import { scrollToHash, wireAnchorLinks } from "@/features/posts/postAnchors";
 import { safeCss, sanitizeCustomBody } from "@/features/code-editor/customHtml";
 
 // Code mode post: writer design (Tailwind CSS) ని Shadow DOM లో.
@@ -42,7 +43,13 @@ export function CustomHtmlView({ html, css }: { html: string; css: string }) {
     const rest = hoistProperties(safeCss(css));
     root.innerHTML = `<style>:host{display:block}${rest}</style>${sanitizeCustomBody(html)}`;
     fillImages(root);
-    return wireLangSwitch(root);
+    const unwireLang = wireLangSwitch(root);
+    const unwireAnchors = wireAnchorLinks(root);
+    scrollToHash(root);
+    return () => {
+      unwireLang();
+      unwireAnchors();
+    };
   }, [html, css]);
 
   return <div ref={hostRef} />;
