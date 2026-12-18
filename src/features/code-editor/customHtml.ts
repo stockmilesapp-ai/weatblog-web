@@ -6,7 +6,8 @@ import type { CardFields } from "@/features/posts/postFields";
 // Code mode post: writer రాసిన HTML document (head + body) → మనం దాచేవి:
 //   html: <div data-post-root lang="…"><div data-post-body class="body classes">…sanitized body…</div></div>
 //   css:  Tailwind compile (tailwindEngine.buildCss) కి ఇచ్చే theme + సొంత CSS
-// Scripts ఎప్పుడూ run కావు: Tailwind Play CDN, tailwind.config JS కూడా. Config ని text గా చదువుతాం.
+//   script: post సొంత <script> లు (postScript.ts run చేస్తుంది). Tailwind CDN, tailwind.config మాత్రం
+//   run కావు: CSS మనమే compile చేస్తాం, config ని text గా చదువుతాం.
 
 export type ParsedSource = {
   title: string | null;
@@ -17,6 +18,8 @@ export type ParsedSource = {
   html: string;
   /** @theme + <style> CSS: compile కి input */
   styles: string;
+  /** Post సొంత inline <script> లు, వరుసగా */
+  script: string;
   notes: string[];
   warnings: string[];
 };
@@ -53,7 +56,7 @@ purify.addHook("afterSanitizeAttributes", (node) => {
     el.setAttribute("loading", "lazy");
   }
   if (el.tagName === "BUTTON") {
-    // Buttons language switch (data-lang) కోసం మాత్రమే: form పనులు ఏవీ చేయలేవు
+    // Buttons form పనులు ఏవీ చేయలేవు (post script click handle చేస్తుంది)
     el.setAttribute("type", "button");
     for (const name of ["form", "formaction", "formmethod", "formtarget", "formenctype", "name", "value"]) {
       el.removeAttribute(name);
@@ -121,23 +124,18 @@ export function parseSource(source: string): ParsedSource {
     style.remove();
   }
 
-  // <script>: run చేయం. tailwind.config ఉంటే అందులోని theme ని చదువుతాం
-  let removedScripts = 0;
-  for (const script of Array.from(doc.querySelectorAll("script"))) {
-    const text = script.textContent ?? "";
-    if (/tailwind\.config\s*=/.test(text)) {
-      const { css, problem } = tailwindConfigToTheme(text);
-      if (css) styleParts.unshift(css);
-      if (problem) warnings.push(problem);
-    } else if (!/cdn\.tailwindcss\.com/.test(script.getAttribute("src") ?? "")) {
-      removedScripts++;
-    }
-    script.remove();
-  }
-  if (removedScripts)
+  // <script>: tailwind.config → theme; Tailwind CDN వదిలేస్తాం; మిగతావి post script
+  const { script, external } = collectScripts(doc, (config) => {
+    const { css, problem } = tailwindConfigToTheme(config);
+    if (css) styleParts.unshift(css);
+    if (problem) warnings.push(problem);
+  });
+  if (external)
+    warnings.push(`${external} external script(s) (<script src>) are not loaded. Put the code inside the post.`);
+  if (script && !script.includes("weatPostRoot"))
     warnings.push(
-      `${removedScripts} script(s) removed. Posts can't run JavaScript. ` +
-        `For a language switch use <button data-lang="en">, see the Copy AI prompt rules.`,
+      "The script doesn't use window.weatPostRoot, so it won't run. Start it with: " +
+        "const root = window.weatPostRoot ?? document; (see Copy AI prompt).",
     );
 
   const links = doc.querySelectorAll('link[rel="stylesheet"]').length;
@@ -172,13 +170,46 @@ export function parseSource(source: string): ParsedSource {
     keywords,
     html,
     styles: scopeSelectors(safeCss(styleParts.join("\n"))),
+    script,
     notes,
     warnings,
   };
 }
 
 /**
- * Body sanitize: classes, inline styles, SVG ఉంటాయి; scripts, events, forms, బయటి iframes పోతాయి.
+ * <script> లు document నుంచి తీసేసి post script గా జోడిస్తుంది.
+ * tailwind.config ఉన్నది onConfig కి; Tailwind CDN, బయటి src లు run కావు.
+ */
+/** Tailwind Play CDN (v3) / @tailwindcss/browser (v4): మనమే compile చేస్తాం కాబట్టి అవసరం లేదు */
+const TAILWIND_CDN = /cdn\.tailwindcss\.com|@tailwindcss\/browser/;
+
+function collectScripts(doc: Document, onConfig?: (text: string) => void) {
+  const parts: string[] = [];
+  let external = 0;
+  for (const el of Array.from(doc.querySelectorAll("script"))) {
+    const text = el.textContent ?? "";
+    const src = el.getAttribute("src");
+    if (src) {
+      if (!TAILWIND_CDN.test(src)) external++;
+    } else if (/tailwind\.config\s*=/.test(text)) {
+      onConfig?.(text);
+    } else if (text.trim()) {
+      parts.push(text);
+    }
+    el.remove();
+  }
+  return { script: parts.join("\n;\n"), external };
+}
+
+/** Reader page: దాచిన source నుంచి post script (Firestore లో వేరే field లేదు) */
+export function scriptFromSource(source: string) {
+  if (!source.includes("<script")) return "";
+  return collectScripts(new DOMParser().parseFromString(source, "text/html")).script;
+}
+
+/**
+ * Body sanitize: classes, inline styles, SVG, inputs ఉంటాయి; <script>, on* attributes, forms,
+ * బయటి iframes పోతాయి. Post JavaScript వేరుగా (postScript.ts) run అవుతుంది.
  * Reader page లో కూడా మళ్ళీ ఇదే (Firestore లో ఉన్నది మార్చబడి ఉండొచ్చు).
  */
 export function sanitizeCustomBody(html: string) {
@@ -186,8 +217,8 @@ export function sanitizeCustomBody(html: string) {
     ADD_TAGS: ["iframe"],
     ADD_ATTR: ["target", "allowfullscreen", "loading", BODY_ATTR, ROOT_ATTR],
     FORBID_TAGS: [
-      "script", "style", "link", "meta", "base", "form", "input", "select",
-      "textarea", "object", "embed", "frame", "frameset", "noscript", "template",
+      "script", "style", "link", "meta", "base", "form", "object", "embed",
+      "frame", "frameset", "noscript", "template",
     ],
   });
 }

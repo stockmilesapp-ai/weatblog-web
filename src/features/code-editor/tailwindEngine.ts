@@ -64,10 +64,19 @@ export function extractCandidates(html: string) {
   return [...out];
 }
 
+/**
+ * Post script లోని classes (classList.add("hidden"), `${done ? 'bg-green-600' : 'bg-red-700'}`).
+ * Quotes, spaces, ${ } దగ్గర విరిచి ప్రతి ముక్కా candidate: Tailwind తెలియనివి వదిలేస్తుంది.
+ */
+export function extractScriptCandidates(script: string) {
+  return script.split(/[\s"'`{}<>;,=()]+|\$\{/).filter((t) => t && /^[!-]?[a-z@[]/.test(t) && t.length < 120);
+}
+
 /** ఈ post కి కావాల్సిన CSS మాత్రమే (వాడిన classes + preflight + theme variables) */
-export async function buildCss(themeAndCustomCss: string, html: string) {
+export async function buildCss(themeAndCustomCss: string, html: string, script = "") {
   const compiler = await compilerFor(themeAndCustomCss);
-  return compiler.build(extractCandidates(html));
+  const candidates = new Set([...extractCandidates(html), ...extractScriptCandidates(script)]);
+  return compiler.build([...candidates]);
 }
 
 // ---------- autocomplete ----------

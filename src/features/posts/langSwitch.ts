@@ -1,6 +1,7 @@
-// Code post language switch: post scripts run కావు, కాబట్టి ఈ పని మన app చేస్తుంది.
+// పాత Code posts (సొంత script లేనివి) కోసం language switch. కొత్త posts తమ script లోనే switch చేసుకుంటాయి.
+// ఇప్పుడు Soil Testing post దీన్ని వాడుతోంది: ఆ post ని కొత్త prompt తో మళ్ళీ చేశాక ఈ file తీసేయొచ్చు.
 //
-// Writer రాయాల్సింది (JavaScript లేకుండా):
+// పాత పద్ధతి (JavaScript లేకుండా):
 //   <button type="button" data-lang="en">EN</button>
 //   <button type="button" data-lang="te">తెలుగు</button>
 //   CSS: html[lang="te"] .en { display: none }  html:not([lang="te"]) .te { display: none }

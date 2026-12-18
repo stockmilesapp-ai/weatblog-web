@@ -51,7 +51,7 @@ const BUILT = [
   {
     icon: Lock,
     title: "Safe by design",
-    text: "Every post is sanitized and never runs scripts. Firestore security rules decide who can read and write, tested against an emulator.",
+    text: "Every post is sanitized, and a post's own script works only inside that post. Firestore security rules decide who can read and write, tested against an emulator.",
   },
   {
     icon: Smartphone,

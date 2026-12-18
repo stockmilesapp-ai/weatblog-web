@@ -488,7 +488,7 @@ export function CodePostForm({ postId, uid, initial, handle }: CodePostFormProps
         {showPreview && (
           <div className="min-h-0 min-w-0 flex-1">
             {built ? (
-              <PreviewFrame html={built.html} css={built.css} width={width} />
+              <PreviewFrame html={built.html} css={built.css} script={built.script} width={width} />
             ) : (
               <p className="p-4 text-sm text-muted">{buildError ?? "Building preview…"}</p>
             )}

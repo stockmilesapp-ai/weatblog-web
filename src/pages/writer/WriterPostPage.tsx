@@ -4,6 +4,7 @@ import { toHandle } from "@/features/writers/handle";
 import { getPublishedPost, getWriter, type Post, type Writer } from "@/features/posts/posts";
 import { PostHtml } from "@/features/posts/PostHtml";
 import { CustomHtmlView } from "@/features/posts/CustomHtmlView";
+import { scriptFromSource } from "@/features/code-editor/customHtml";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { formatDate } from "@/shared/lib/formatDate";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -14,6 +15,8 @@ type Loaded = {
   post: Post | null;
   html: string;
   css: string;
+  /** Code post సొంత JavaScript (source లోని <script>) */
+  script: string;
   error?: boolean;
 };
 
@@ -39,10 +42,11 @@ export default function WriterPostPage() {
             post: found?.post ?? null,
             html: found?.html ?? "",
             css: found?.css ?? "",
+            script: found?.post.format === "html" ? scriptFromSource(found.source) : "",
           });
       } catch (e) {
         console.error("post page failed", e);
-        if (active) setLoaded({ key, writer: null, post: null, html: "", css: "", error: true });
+        if (active) setLoaded({ key, writer: null, post: null, html: "", css: "", script: "", error: true });
       }
     })();
     return () => {
@@ -59,7 +63,7 @@ export default function WriterPostPage() {
   if (current.error) return <p className="text-muted">Couldn't load this post. Please try again.</p>;
   if (!current.post || !current.writer) return <NotFoundPage />;
 
-  const { post, writer, html, css } = current;
+  const { post, writer, html, css, script } = current;
 
   // Code post: writer design పూర్తి వెడల్పులో, మన title header లేకుండా (post కి సొంత hero ఉంటుంది)
   if (post.format === "html") {
@@ -71,7 +75,7 @@ export default function WriterPostPage() {
         {/* w-screen (100vw) లో scrollbar వెడల్పు కూడా ఉంటుంది → పక్కకి scroll. 100cqw = layout వెడల్పు.
             overflow-x-clip: post లోని ఏదైనా వెడల్పైన element page ని పక్కకి జరపకూడదు */}
         <div className="relative left-1/2 w-[100cqw] -translate-x-1/2 overflow-x-clip">
-          <CustomHtmlView html={html} css={css} />
+          <CustomHtmlView html={html} css={css} script={script} />
         </div>
       </article>
     );
