@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  setDoc,
   startAfter,
   orderBy,
   query,
@@ -25,6 +26,7 @@ import { makeSlug, type CardFields } from "./postFields";
 //                             code post: { html, css, source, updatedAt }
 //   posts/{postId}/revisions  code post పాత versions (చివరి 5)
 //   drafts/{postId}           upload అయిన image ids (save తర్వాత పోతుంది)
+//   categories/{name}         ఇప్పటివరకు publish అయిన categories (dropdown కోసం, publish లో automatic)
 //   images/{id}, images/{id}_sm
 
 export type PostStatus = "draft" | "published";
@@ -40,6 +42,8 @@ export type Post = CardFields & {
   format: PostFormat;
   /** Writer ఇచ్చిన topics (lowercase, max 5). పాత posts కి [] */
   tags: string[];
+  /** ఒక post కి ఒక category (lowercase, tag లాగే). పాత posts కి null */
+  category: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
   publishedAt: Date | null;
@@ -68,6 +72,7 @@ function toPost(id: string, data: DocumentData): Post {
     status: data.status ?? "draft",
     format: data.format === "html" ? "html" : "rich",
     tags: Array.isArray(data.tags) ? data.tags : [],
+    category: typeof data.category === "string" ? data.category : null,
     excerpt: data.excerpt ?? "",
     coverImageId: data.coverImageId ?? null,
     imageIds: data.imageIds ?? [],
@@ -118,6 +123,7 @@ export type SaveInput = {
   status: PostStatus;
   format: PostFormat;
   tags: string[];
+  category: string | null;
   /** Code post మాత్రమే: compile అయిన Tailwind CSS, writer రాసిన అసలు document */
   css?: string;
   source?: string;
@@ -132,7 +138,7 @@ export type SaveInput = {
  * అన్నీ పడతాయి, లేదా ఏదీ పడదు.
  */
 export async function savePost(input: SaveInput): Promise<Post> {
-  const { postId, ownerUid, title, html, fields, status, format, tags, previous } = input;
+  const { postId, ownerUid, title, html, fields, status, format, tags, category, previous } = input;
   const now = serverTimestamp();
 
   // Slug మొదటి publish లో ఒక్కసారే: title మారినా పాత links పనిచేయాలి
@@ -146,6 +152,7 @@ export async function savePost(input: SaveInput): Promise<Post> {
     slug,
     status,
     tags,
+    category,
     excerpt: fields.excerpt,
     coverImageId: fields.coverImageId,
     imageIds: fields.imageIds,
@@ -185,6 +192,7 @@ export async function savePost(input: SaveInput): Promise<Post> {
   }
 
   await batch.commit();
+  if (status === "published" && category) void registerCategory(category);
   if (input.cleanup && format === "html") {
     pruneRevisions(postId).catch((e) => console.warn("Revision cleanup skipped", e));
   }
@@ -198,6 +206,7 @@ export async function savePost(input: SaveInput): Promise<Post> {
     status,
     format,
     tags,
+    category,
     ...fields,
     createdAt: previous?.createdAt ?? saved,
     updatedAt: saved,
@@ -328,6 +337,35 @@ export async function listPublishedPosts(uid: string): Promise<Post[]> {
   return snap.docs.map((d) => toPost(d.id, d.data()));
 }
 
+// ---------- Categories ----------
+// Writer ఇచ్చిన categories ఒక్కొక్కటి ఒక doc (id = పేరు). Dropdown ఈ collection మాత్రమే చదువుతుంది:
+// అన్ని posts చదవకుండా unique list (ప్రతి category కి ఒక read).
+// Rules: active writer కొత్తది create మాత్రమే చేయగలడు; ఉన్నదాన్ని మార్చలేడు, తీసేయలేడు.
+
+const categoriesRef = collection(db, "categories");
+let categoriesCache: Promise<string[]> | null = null;
+
+export function listCategories(): Promise<string[]> {
+  if (!categoriesCache) {
+    categoriesCache = getDocs(categoriesRef).then((snap) => snap.docs.map((d) => d.id).sort());
+    categoriesCache.catch(() => (categoriesCache = null));
+  }
+  return categoriesCache;
+}
+
+/** Publish తర్వాత: కొత్త category అయితే list లో చేర్చడం. ఉన్నదైతే ఏమీ చేయదు */
+async function registerCategory(name: string) {
+  try {
+    const known = await listCategories();
+    if (known.includes(name)) return;
+    await setDoc(doc(categoriesRef, name), { createdAt: serverTimestamp() });
+    categoriesCache = Promise.resolve([...known, name].sort());
+  } catch (e) {
+    // ఇంకొకరు అదే క్షణంలో create చేస్తే rules update ని ఆపుతాయి: పర్వాలేదు
+    console.warn("Category not registered", name, e);
+  }
+}
+
 // ---------- Home feed: అందరి published posts, cursor pagination ----------
 
 export type FeedCursor = QueryDocumentSnapshot<DocumentData>;
@@ -336,18 +374,26 @@ export type FeedPage = { posts: Post[]; cursor: FeedCursor | null; hasMore: bool
 /**
  * కొత్తవి ముందు. "Load more" కి ముందు page చివరి doc (cursor) ఇస్తే దాని తర్వాతి నుంచి.
  * pageSize + 1 తెస్తాం: అదనపుది వస్తే ఇంకా posts ఉన్నాయి (hasMore), దాన్ని చూపించం.
- * Indexes: status + publishedAt; tag కి tags(array-contains) + status + publishedAt.
+ * Indexes: status + publishedAt; tag కి tags(array-contains) + status + publishedAt;
+ * categories (ఒకటి లేదా ఎక్కువ, "in" గరిష్టం 30) కి category + status + publishedAt (+ tags).
  */
 export async function listLatestPosts({
   pageSize = 12,
   after = null,
   tag = null,
-}: { pageSize?: number; after?: FeedCursor | null; tag?: string | null } = {}): Promise<FeedPage> {
+  categories = [],
+}: {
+  pageSize?: number;
+  after?: FeedCursor | null;
+  tag?: string | null;
+  categories?: string[];
+} = {}): Promise<FeedPage> {
   const snap = await getDocs(
     query(
       collection(db, "posts"),
       where("status", "==", "published"),
       ...(tag ? [where("tags", "array-contains", tag)] : []),
+      ...(categories.length ? [where("category", "in", categories.slice(0, 30))] : []),
       orderBy("publishedAt", "desc"),
       ...(after ? [startAfter(after)] : []),
       limit(pageSize + 1),
@@ -357,6 +403,7 @@ export async function listLatestPosts({
   if (import.meta.env.DEV) {
     console.debug("[feed] listLatestPosts", {
       tag,
+      categories,
       after: after?.id ?? null,
       fetched: snap.size,
       shown: docs.length,

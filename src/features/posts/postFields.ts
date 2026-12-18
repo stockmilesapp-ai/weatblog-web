@@ -97,6 +97,26 @@ export function toTag(raw: string) {
     .slice(0, TAG_MAX_LENGTH);
 }
 
+/**
+ * Category: tag లాగే writer రాస్తాడు ("Farming " → "farming"), ఒక post కి ఒక్కటే.
+ * 2 అక్షరాల కంటే తక్కువ అయితే category లేదు (null).
+ */
+export function toCategory(raw: string | null | undefined) {
+  const name = toTag(raw ?? "");
+  return name.length >= 2 ? name : null;
+}
+
+/** "farming" → "Farming", "home-garden" → "Home garden" (dropdown లో చూపించడానికి) */
+export function categoryLabel(name: string) {
+  const text = name.replace(/-/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** URL ?cat=farming,devotional ↔ list */
+export function readCategories(value: string | null) {
+  return [...new Set((value ?? "").split(",").map((c) => c.trim()).filter((c) => /^[a-z0-9-]{2,30}$/.test(c)))].sort();
+}
+
 /** Duplicates, చిన్నవి తీసేసి గరిష్టంగా 5 */
 export function normalizeTags(raw: string[]) {
   return [...new Set(raw.map(toTag).filter((t) => t.length >= 2))].slice(0, MAX_TAGS);

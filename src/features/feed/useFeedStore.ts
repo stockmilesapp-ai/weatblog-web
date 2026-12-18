@@ -8,25 +8,30 @@ export const FEED_PAGE_SIZE = 12;
 
 type FeedStatus = "idle" | "loading" | "ready" | "error" | "building";
 
+/** ఏ feed: tag (null = అన్నీ) + categories ([] = అన్నీ) */
+export type FeedQuery = { tag: string | null; categories: string[] };
+export const feedKey = (q: FeedQuery) => `${q.tag ?? ""}|${q.categories.join(",")}`;
+
 type FeedState = {
-  /** ఏ tag feed (null = అన్నీ) */
-  tag: string | null;
+  /** ఇప్పుడు load అయిన feed (feedKey) */
+  key: string;
+  query: FeedQuery;
   posts: Post[];
   writers: Map<string, Writer>;
   cursor: FeedCursor | null;
   hasMore: boolean;
   status: FeedStatus;
   loadingMore: boolean;
-  /** మొదటి page. అదే tag ఇప్పటికే ఉంటే ఏమీ చేయదు */
-  open: (tag: string | null) => void;
+  /** మొదటి page. అదే feed ఇప్పటికే ఉంటే ఏమీ చేయదు */
+  open: (query: FeedQuery) => void;
   loadMore: () => Promise<void>;
   retry: () => void;
 };
 
 export const useFeedStore = create<FeedState>()((set, get) => {
   /** ఒక page: posts + వాటి writers. Active కాని writers posts తీసేయడం */
-  async function fetchPage(tag: string | null, after: FeedCursor | null) {
-    const page = await listLatestPosts({ pageSize: FEED_PAGE_SIZE, after, tag });
+  async function fetchPage(query: FeedQuery, after: FeedCursor | null) {
+    const page = await listLatestPosts({ pageSize: FEED_PAGE_SIZE, after, ...query });
     const writers = await getWriters(page.posts.map((p) => p.ownerUid));
     const posts = page.posts.filter((p) => writers.has(p.ownerUid));
     if (import.meta.env.DEV && posts.length < page.posts.length) {
@@ -35,23 +40,25 @@ export const useFeedStore = create<FeedState>()((set, get) => {
     return { ...page, writers, posts };
   }
 
-  async function loadFirst(tag: string | null) {
-    if (import.meta.env.DEV) console.debug("[feed] load first page", { tag });
-    set({ tag, posts: [], writers: new Map(), cursor: null, hasMore: false, status: "loading" });
+  async function loadFirst(query: FeedQuery) {
+    const key = feedKey(query);
+    if (import.meta.env.DEV) console.debug("[feed] load first page", query);
+    set({ key, query, posts: [], writers: new Map(), cursor: null, hasMore: false, status: "loading" });
     try {
-      const page = await fetchPage(tag, null);
-      if (get().tag !== tag) return; // ఈలోపు వేరే tag ఎంచుకున్నారు
+      const page = await fetchPage(query, null);
+      if (get().key !== key) return; // ఈలోపు వేరే feed ఎంచుకున్నారు
       set({ ...page, status: "ready" });
     } catch (e) {
       console.error("feed failed", e);
       // Index deploy తర్వాత కొన్ని నిమిషాలు "currently building": వేరే message
       const building = e instanceof Error && /currently building/i.test(e.message);
-      if (get().tag === tag) set({ status: building ? "building" : "error" });
+      if (get().key === key) set({ status: building ? "building" : "error" });
     }
   }
 
   return {
-    tag: null,
+    key: "",
+    query: { tag: null, categories: [] },
     posts: [],
     writers: new Map(),
     cursor: null,
@@ -59,20 +66,20 @@ export const useFeedStore = create<FeedState>()((set, get) => {
     status: "idle",
     loadingMore: false,
 
-    open(tag) {
+    open(query) {
       const state = get();
-      if (state.tag === tag && (state.status === "ready" || state.status === "loading")) return;
-      void loadFirst(tag);
+      if (state.key === feedKey(query) && (state.status === "ready" || state.status === "loading")) return;
+      void loadFirst(query);
     },
 
     async loadMore() {
-      const { tag, cursor, hasMore, loadingMore, status } = get();
+      const { key, query, cursor, hasMore, loadingMore, status } = get();
       // రెండుసార్లు నొక్కినా / scroll trigger రెండుసార్లు వచ్చినా ఒకటే request
       if (!hasMore || loadingMore || status !== "ready" || !cursor) return;
       set({ loadingMore: true });
       try {
-        const page = await fetchPage(tag, cursor);
-        if (get().tag !== tag) return;
+        const page = await fetchPage(query, cursor);
+        if (get().key !== key) return;
         set((state) => {
           const seen = new Set(state.posts.map((p) => p.id));
           return {
@@ -91,7 +98,7 @@ export const useFeedStore = create<FeedState>()((set, get) => {
     },
 
     retry() {
-      void loadFirst(get().tag);
+      void loadFirst(get().query);
     },
   };
 });

@@ -1,4 +1,4 @@
-import { normalizeTags } from "@/features/posts/postFields";
+import { normalizeTags, toCategory } from "@/features/posts/postFields";
 import DOMPurify from "dompurify";
 import { YOUTUBE_EMBED, youtubeId } from "@/features/posts/sanitize";
 import type { CardFields } from "@/features/posts/postFields";
@@ -14,6 +14,8 @@ export type ParsedSource = {
   description: string | null;
   /** <meta name="keywords"> → post tags (writer tags ఇవ్వకపోతే) */
   keywords: string[];
+  /** <meta name="category"> → post category (writer ఇవ్వకపోతే) */
+  category: string | null;
   /** Sanitize అయిన body (data-post-body wrapper తో) */
   html: string;
   /** @theme + <style> CSS: compile కి input */
@@ -164,10 +166,13 @@ export function parseSource(source: string): ParsedSource {
     (doc.querySelector('meta[name="keywords"]')?.getAttribute("content") ?? "").split(","),
   );
 
+  const category = toCategory(doc.querySelector('meta[name="category"]')?.getAttribute("content"));
+
   return {
     title,
     description,
     keywords,
+    category,
     html,
     styles: scopeSelectors(safeCss(styleParts.join("\n"))),
     script,

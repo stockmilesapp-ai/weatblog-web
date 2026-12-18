@@ -5,7 +5,8 @@ export const STARTER_SOURCE = `<!DOCTYPE html>
 <head>
 <title>My new post</title>
 <meta name="description" content="One or two sentences for the post card and link previews.">
-<meta name="keywords" content="farming, soil">
+<meta name="category" content="farming">
+<meta name="keywords" content="soil, water">
 <style type="text/tailwindcss">
   @theme {
     --color-paper: #fffdf8;
@@ -71,7 +72,9 @@ PAGE AND STYLE
   </style>
   then use bg-soil, text-leaf, font-serif. Extra plain CSS can go in the same <style>.
 - Put page-level classes (background, font, text size) on <body>.
-- Include <title>, <meta name="description" content="…"> (post card + WhatsApp preview) and
+- Include <title>, <meta name="description" content="…"> (post card + WhatsApp preview),
+  <meta name="category" content="farming"> (ONE category; I will tell you which, else pick one
+  short English word such as farming, technology, devotional) and
   <meta name="keywords" content="topic-one, topic-two"> (up to 5 short topics).
 - Mobile first: comfortable text (text-lg), max-w-3xl content, tables inside
   <div class="overflow-x-auto">. Never use w-screen / 100vw, position: fixed, or anything wider

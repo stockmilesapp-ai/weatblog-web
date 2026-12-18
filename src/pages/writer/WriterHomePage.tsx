@@ -5,6 +5,7 @@ import { getWriter, listPublishedPosts, type Post, type Writer } from "@/feature
 import { PostCard, PostCardSkeleton } from "@/features/feed/PostCard";
 import { Pagination } from "@/features/feed/Pagination";
 import { WriterFilters } from "@/features/feed/WriterFilters";
+import { CategoryFilter } from "@/features/feed/CategoryFilter";
 import {
   NO_FILTERS,
   applyFilters,
@@ -135,6 +136,15 @@ export default function WriterHomePage() {
         <p className="text-muted">No stories published yet.</p>
       ) : (
         <>
+          {/* రెండు కంటే ఎక్కువ categories ఉంటేనే: ఒక్కటే ఉంటే ఎంచుకోవడానికి ఏమీ లేదు */}
+          {view.facets.categories.length > 1 && (
+            <CategoryFilter
+              options={view.facets.categories}
+              selected={filters.cats}
+              onChange={(cats) => changeFilters({ cats })}
+            />
+          )}
+
           {total > 3 && (
             <WriterFilters
               filters={filters}

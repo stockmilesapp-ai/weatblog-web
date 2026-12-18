@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/fields/Button";
 import { buttonClasses } from "@/shared/ui/fields/buttonClasses";
 import { cardFields, imageState, TITLE_MAX } from "./postFields";
 import { TagsInput } from "./TagsInput";
+import { CategoryInput } from "./CategoryInput";
 import { SaveStatus, type SaveState } from "./SaveStatus";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { savePost, type EditablePost, type Post, type PostStatus } from "./posts";
@@ -31,6 +32,7 @@ export function PostEditorForm({ postId, uid, initial, handle }: PostEditorFormP
 
   const [title, setTitle] = useState(initial.post?.title ?? "");
   const [tags, setTags] = useState<string[]>(initial.post?.tags ?? []);
+  const [category, setCategory] = useState<string | null>(initial.post?.category ?? null);
   const [post, setPost] = useState<Post | null>(initial.post);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [message, setMessage] = useState<string | null>(null);
@@ -99,6 +101,7 @@ export function PostEditorForm({ postId, uid, initial, handle }: PostEditorFormP
           status,
           format: "rich",
           tags,
+          category,
           previous: post,
           cleanup: !auto,
         });
@@ -119,7 +122,7 @@ export function PostEditorForm({ postId, uid, initial, handle }: PostEditorFormP
         saving.current = false;
       }
     },
-    [editor, post, postId, tags, title, uid],
+    [category, editor, post, postId, tags, title, uid],
   );
 
   // B6 Autosave: drafts మాత్రమే. Published post మార్పులు "Update" నొక్కినప్పుడే readers కి
@@ -225,6 +228,13 @@ export function PostEditorForm({ postId, uid, initial, handle }: PostEditorFormP
         rows={1}
         maxLength={TITLE_MAX}
         className="field-sizing-content w-full resize-none bg-transparent text-3xl leading-tight font-bold text-ink placeholder:text-muted/50 focus:outline-none md:text-4xl"
+      />
+      <CategoryInput
+        category={category}
+        onChange={(next) => {
+          setCategory(next);
+          markDirty();
+        }}
       />
       <TagsInput
         tags={tags}

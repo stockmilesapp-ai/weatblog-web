@@ -248,9 +248,30 @@ service cloud.firestore {
         && (resource == null || resource.data.ownerUid == request.auth.uid);
     }
 
+    // Same shape as a tag: lowercase a-z 0-9 -, 2-30 chars
+    function isCategoryName(name) {
+      return name is string && name.matches('[a-z0-9-]{2,30}');
+    }
+
+    // ---------- categories/{name} ----------
+    // { createdAt }. The doc id is the category. The app adds one when a post is published with a
+    // new category, so the home page can list them without reading every post.
+    // Writers can only add; renaming or removing is done by hand in the console.
+
+    match /categories/{name} {
+      allow read: if true;
+
+      allow create: if isActiveWriter()
+        && isCategoryName(name)
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
     // ---------- posts/{postId} ----------
-    // Card: ownerUid, title, slug, status, format, tags, excerpt, coverImageId, imageIds, wordCount,
-    //       readingMinutes, createdAt, updatedAt, publishedAt
+    // Card: ownerUid, title, slug, status, format, tags, category, excerpt, coverImageId, imageIds,
+    //       wordCount, readingMinutes, createdAt, updatedAt, publishedAt
     // Body: posts/{postId}/body/main { html, updatedAt }  (saved in the same batch)
     //       Code posts (format 'html'): { html, css, source, updatedAt }
     // Revisions: posts/{postId}/revisions/{id} { title, source, savedAt } (code posts, last 5)
@@ -259,8 +280,11 @@ service cloud.firestore {
 
       function isValidPost(data) {
         return data.keys().hasOnly([
-            'ownerUid', 'title', 'slug', 'status', 'format', 'tags', 'excerpt', 'coverImageId',
-            'imageIds', 'wordCount', 'readingMinutes', 'createdAt', 'updatedAt', 'publishedAt'])
+            'ownerUid', 'title', 'slug', 'status', 'format', 'tags', 'category', 'excerpt',
+            'coverImageId', 'imageIds', 'wordCount', 'readingMinutes', 'createdAt', 'updatedAt',
+            'publishedAt'])
+          // One category per post, written like a tag (null = none)
+          && (data.get('category', null) == null || isCategoryName(data.category))
           // Topics: up to 5 (the app keeps each one short, lowercase a-z 0-9 -)
           && data.get('tags', []) is list
           && data.get('tags', []).size() <= 5

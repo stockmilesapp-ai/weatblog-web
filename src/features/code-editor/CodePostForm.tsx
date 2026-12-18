@@ -33,6 +33,7 @@ import { SaveStatus, type SaveState } from "@/features/posts/SaveStatus";
 import { useLeaveGuard } from "@/features/posts/useLeaveGuard";
 import { TITLE_MAX } from "@/features/posts/postFields";
 import { TagsInput } from "@/features/posts/TagsInput";
+import { CategoryInput } from "@/features/posts/CategoryInput";
 import {
   listRevisions,
   savePost,
@@ -71,6 +72,7 @@ export function CodePostForm({ postId, uid, initial, handle }: CodePostFormProps
   const [source, setSource] = useState(initial.source || STARTER_SOURCE);
   const [title, setTitle] = useState(initial.post?.title ?? "");
   const [tags, setTags] = useState<string[]>(initial.post?.tags ?? []);
+  const [category, setCategory] = useState<string | null>(initial.post?.category ?? null);
   const [post, setPost] = useState<Post | null>(initial.post);
   const [built, setBuilt] = useState<BuiltPost | null>(null);
   const [buildError, setBuildError] = useState<string | null>(null);
@@ -160,6 +162,8 @@ export function CodePostForm({ postId, uid, initial, handle }: CodePostFormProps
           format: "html",
           // Tags ఇవ్వకపోతే HTML లోని <meta name="keywords">
           tags: tags.length ? tags : result.keywords,
+          // Category ఇవ్వకపోతే HTML లోని <meta name="category">
+          category: category ?? result.category,
           previous: post,
           cleanup: !auto,
         });
@@ -178,7 +182,7 @@ export function CodePostForm({ postId, uid, initial, handle }: CodePostFormProps
         saving.current = false;
       }
     },
-    [localImages.length, post, postId, source, tags, title, uid, uploading],
+    [category, localImages.length, post, postId, source, tags, title, uid, uploading],
   );
 
   // Autosave: drafts మాత్రమే
@@ -402,6 +406,14 @@ export function CodePostForm({ postId, uid, initial, handle }: CodePostFormProps
           />
         )}
       </div>
+
+      <CategoryInput
+        category={category ?? built?.category ?? null}
+        onChange={(next) => {
+          setCategory(next);
+          markDirty();
+        }}
+      />
 
       <TagsInput
         tags={tags.length ? tags : (built?.keywords ?? [])}
