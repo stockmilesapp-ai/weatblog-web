@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Loader2, MessageCircle, Trash2 } from "lucide-react";
 import { FirebaseError } from "firebase/app";
@@ -170,7 +170,8 @@ function Ready({
       ) : viewer.blocked ? (
         <Notice>Your account can't comment right now.</Notice>
       ) : (
-        <Suspense
+        <EditorBoundary>
+          <Suspense
           fallback={
             <p className="flex items-center gap-2 text-sm text-muted" role="status">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Opening the editor…
@@ -190,7 +191,8 @@ function Ready({
               </div>
             }
           />
-        </Suspense>
+          </Suspense>
+        </EditorBoundary>
       )}
 
       {comments.length === 0 ? (
@@ -255,6 +257,24 @@ export function CommentItem({ comment, canDelete, onDelete }: { comment: PostCom
       </div>
     </li>
   );
+}
+
+/** Editor లో ఏదైనా తప్పు జరిగినా post page మొత్తం పోకూడదు: ఇక్కడే message */
+class EditorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("comment editor failed", error);
+  }
+  render() {
+    return this.state.failed ? (
+      <Notice>The comment box couldn't open. Please refresh the page and try again.</Notice>
+    ) : (
+      this.props.children
+    );
+  }
 }
 
 function Notice({ children }: { children: React.ReactNode }) {

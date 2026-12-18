@@ -110,7 +110,11 @@ export default function CommentEditor({ draftKey, disabled, onSubmit, footer }: 
   const state = useEditorState({
     editor,
     selector: ({ editor }) => ({
-      chars: editor?.storage.characterCount.characters() ?? 0,
+      // Editor mount కాకముందు (production లో మొదటి render) storage ఇంకా ఉండదు: text పొడవే
+      chars:
+        (editor?.storage as { characterCount?: { characters?: () => number } } | undefined)?.characterCount?.characters?.() ??
+        editor?.state.doc.textContent.length ??
+        0,
       empty: editor?.isEmpty ?? true,
       links: editor ? countLinks(editor) : 0,
     }),
