@@ -44,6 +44,8 @@ export type Post = CardFields & {
   tags: string[];
   /** ఒక post కి ఒక category (lowercase, tag లాగే). పాత posts కి null */
   category: string | null;
+  /** Writer comments ఆపేశాడా (లేకపోతే open) */
+  commentsClosed: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
   publishedAt: Date | null;
@@ -73,6 +75,7 @@ function toPost(id: string, data: DocumentData): Post {
     format: data.format === "html" ? "html" : "rich",
     tags: Array.isArray(data.tags) ? data.tags : [],
     category: typeof data.category === "string" ? data.category : null,
+    commentsClosed: data.commentsClosed === true,
     excerpt: data.excerpt ?? "",
     coverImageId: data.coverImageId ?? null,
     imageIds: data.imageIds ?? [],
@@ -124,6 +127,7 @@ export type SaveInput = {
   format: PostFormat;
   tags: string[];
   category: string | null;
+  commentsClosed: boolean;
   /** Code post మాత్రమే: compile అయిన Tailwind CSS, writer రాసిన అసలు document */
   css?: string;
   source?: string;
@@ -138,7 +142,7 @@ export type SaveInput = {
  * అన్నీ పడతాయి, లేదా ఏదీ పడదు.
  */
 export async function savePost(input: SaveInput): Promise<Post> {
-  const { postId, ownerUid, title, html, fields, status, format, tags, category, previous } = input;
+  const { postId, ownerUid, title, html, fields, status, format, tags, category, commentsClosed, previous } = input;
   const now = serverTimestamp();
 
   // Slug మొదటి publish లో ఒక్కసారే: title మారినా పాత links పనిచేయాలి
@@ -153,6 +157,7 @@ export async function savePost(input: SaveInput): Promise<Post> {
     status,
     tags,
     category,
+    commentsClosed,
     excerpt: fields.excerpt,
     coverImageId: fields.coverImageId,
     imageIds: fields.imageIds,
@@ -207,6 +212,7 @@ export async function savePost(input: SaveInput): Promise<Post> {
     format,
     tags,
     category,
+    commentsClosed,
     ...fields,
     createdAt: previous?.createdAt ?? saved,
     updatedAt: saved,
@@ -245,6 +251,8 @@ export async function deletePost(post: Post) {
   deleteImages(batch, unused);
   batch.delete(draftRef(post.id));
   batch.delete(bodyRef(post.id));
+  // Comments document (లేకపోయినా delete పర్వాలేదు)
+  batch.delete(doc(db, "posts", post.id, "comments", "main"));
   batch.delete(postRef(post.id));
   await batch.commit();
 }

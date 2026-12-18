@@ -51,9 +51,10 @@ service cloud.firestore {
     }
 
     // Only active writers (and the active admin) can create posts and images.
+    // Readers (people who signed in to comment) are active too, so the role matters.
     function isActiveWriter() {
-      return signedIn()
-        && get(userPath(request.auth.uid)).data.status == 'active';
+      let me = get(userPath(request.auth.uid)).data;
+      return signedIn() && me.status == 'active' && me.role in ['writer', 'platform_admin'];
     }
 
     function postPath(postId) {
@@ -71,6 +72,7 @@ service cloud.firestore {
 
     // ---------- users/{uid} ----------
     // displayName, photoURL, role, status, handle, createdAt, lastLoginAt, approvedAt
+    // role: 'reader' (signed in to comment), 'writer' (Studio), 'platform_admin'
 
     match /users/{uid} {
 
@@ -83,18 +85,20 @@ service cloud.firestore {
       }
 
       // Read: yourself, the platform admin, or anyone for an active writer (public writer pages).
-      // No email is stored here, so an active profile is safe to show publicly.
+      // No email is stored here, so an active writer profile is safe to show publicly.
+      // Readers stay private: their name and photo are copied into their comments instead.
       allow read: if isSelf(uid)
         || isPlatformAdmin()
-        || resource.data.status == 'active';
+        || (resource.data.status == 'active' && resource.data.role in ['writer', 'platform_admin']);
 
-      // First login: only your own document, only as a pending writer without a handle.
+      // First login: only your own document, without a handle, as either
+      //   a pending writer (signed in from /studio) or an active reader (signed in to comment).
       allow create: if isSelf(uid)
         && request.resource.data.keys().hasOnly(
           ['displayName', 'photoURL', 'role', 'status', 'handle', 'createdAt', 'lastLoginAt'])
         && request.resource.data.keys().hasAll(['role', 'status', 'handle', 'createdAt'])
-        && request.resource.data.role == 'writer'
-        && request.resource.data.status == 'pending'
+        && ((request.resource.data.role == 'writer' && request.resource.data.status == 'pending')
+          || (request.resource.data.role == 'reader' && request.resource.data.status == 'active'))
         && request.resource.data.handle == null
         && isOptionalString(request.resource.data.get('displayName', null), 100)
         && isOptionalString(request.resource.data.get('photoURL', null), 2048)
@@ -109,6 +113,12 @@ service cloud.firestore {
         && (!('lastLoginAt' in changedKeys()) || request.resource.data.lastLoginAt == request.time)
         && (!('handle' in changedKeys()) || isHandleChangeOk());
 
+      // A reader asks to become a writer: reader/active -> writer/pending. Nothing else changes.
+      allow update: if isSelf(uid)
+        && changedKeys().hasOnly(['role', 'status'])
+        && resource.data.role == 'reader' && resource.data.status == 'active'
+        && request.resource.data.role == 'writer' && request.resource.data.status == 'pending';
+
       // A handle change must happen in the same transaction that claims handles/{new}
       // and deletes handles/{old}, and only active writers can have a handle.
       function isHandleChangeOk() {
@@ -116,6 +126,7 @@ service cloud.firestore {
         // get(): old user docs may not have a handle field at all
         let prev = resource.data.get('handle', null);
         return resource.data.status == 'active'
+          && resource.data.role in ['writer', 'platform_admin']
           && isValidHandle(next)
           && getAfter(handlePath(next)).data.uid == uid
           && (prev == null || !existsAfter(handlePath(prev)));
@@ -145,6 +156,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && get(userPath(request.auth.uid)).data.status == 'active'
+        && get(userPath(request.auth.uid)).data.role in ['writer', 'platform_admin']
         && getAfter(userPath(request.auth.uid)).data.get('handle', null) == handle;
 
       // Release: only the owner, and only when moving to another handle (freed immediately).
@@ -282,7 +294,8 @@ service cloud.firestore {
         return data.keys().hasOnly([
             'ownerUid', 'title', 'slug', 'status', 'format', 'tags', 'category', 'excerpt',
             'coverImageId', 'imageIds', 'wordCount', 'readingMinutes', 'createdAt', 'updatedAt',
-            'publishedAt'])
+            'publishedAt', 'commentsClosed'])
+          && data.get('commentsClosed', false) is bool
           // One category per post, written like a tag (null = none)
           && (data.get('category', null) == null || isCategoryName(data.category))
           // Topics: up to 5 (the app keeps each one short, lowercase a-z 0-9 -)
@@ -366,6 +379,85 @@ service cloud.firestore {
 
         allow delete: if signedIn()
           && (resource == null || get(postPath(postId)).data.ownerUid == request.auth.uid);
+      }
+
+      // ---------- comments: posts/{postId}/comments/main ----------
+      // { items: { <id>: { uid, name, photo, handle, html, at } }, lastId, updatedAt }
+      // One document per post, at most 50 comments. lastId names the one comment this write
+      // adds or removes, so the rules can check it without loops.
+      match /comments/{docId} {
+
+        function thePost() {
+          return get(postPath(postId)).data;
+        }
+
+        allow read: if docId == 'main'
+          && (thePost().status == 'published'
+            || (signedIn() && thePost().ownerUid == request.auth.uid));
+
+        // Signed in, not blocked (readers and pending writers may comment), post open.
+        function canComment() {
+          let me = get(userPath(request.auth.uid)).data;
+          let post = thePost();
+          return signedIn()
+            && me.status in ['active', 'pending']
+            && post.status == 'published'
+            && post.get('commentsClosed', false) != true;
+        }
+
+        // Your name and photo come from your Google sign-in token, so nobody can post as
+        // someone else. handle (the "Writer" badge) must be your own.
+        function isValidComment(c) {
+          let token = request.auth.token;
+          return c.keys().hasOnly(['uid', 'name', 'photo', 'handle', 'html', 'at'])
+            && c.keys().hasAll(['uid', 'name', 'photo', 'handle', 'html', 'at'])
+            && c.uid == request.auth.uid
+            && c.name == token.get('name', null)
+            && c.photo == token.get('picture', null)
+            && (c.handle == null
+              || c.handle == get(userPath(request.auth.uid)).data.get('handle', null))
+            && c.html is string && c.html.size() > 0 && c.html.size() <= 3000
+            && c.at == request.time;
+        }
+
+        function isDocShape(data) {
+          return data.keys().hasOnly(['items', 'lastId', 'updatedAt'])
+            && data.items is map
+            && data.items.size() <= 50
+            && data.lastId is string
+            && data.updatedAt == request.time;
+        }
+
+        // First comment on a post
+        allow create: if docId == 'main'
+          && canComment()
+          && isDocShape(request.resource.data)
+          && request.resource.data.items.keys().hasOnly([request.resource.data.lastId])
+          && isValidComment(request.resource.data.items[request.resource.data.lastId]);
+
+        // Add one, delete your own, or (post writer / admin) delete any. Never edit.
+        allow update: if docId == 'main'
+          && isDocShape(request.resource.data)
+          && isCommentChange();
+
+        function isCommentChange() {
+          let id = request.resource.data.lastId;
+          let change = request.resource.data.items.diff(resource.data.items);
+          let added = change.addedKeys();
+          let removed = change.removedKeys();
+          return change.changedKeys().size() == 0
+            && ((added == [id].toSet() && removed.size() == 0
+                && canComment()
+                && isValidComment(request.resource.data.items[id]))
+              || (added.size() == 0 && removed == [id].toSet()
+                && signedIn()
+                && (resource.data.items[id].uid == request.auth.uid
+                  || thePost().ownerUid == request.auth.uid
+                  || isPlatformAdmin())));
+        }
+
+        // With the post (Studio delete)
+        allow delete: if signedIn() && thePost().ownerUid == request.auth.uid;
       }
 
       // Code post versions: only the owner sees and restores them.

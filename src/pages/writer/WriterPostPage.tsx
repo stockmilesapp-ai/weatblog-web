@@ -8,6 +8,9 @@ import { scriptFromSource } from "@/features/code-editor/customHtml";
 import NotFoundPage from "@/pages/NotFoundPage";
 import { formatDate } from "@/shared/lib/formatDate";
 import { Spinner } from "@/shared/ui/Spinner";
+import { useAuthStore } from "@/app/store/useAuthStore";
+import { isPlatformAdmin, isWriterRole } from "@/features/auth/auth";
+import { CommentsSection, type CommentViewer } from "@/features/comments/CommentsSection";
 
 type Loaded = {
   key: string;
@@ -64,6 +67,7 @@ export default function WriterPostPage() {
   if (!current.post || !current.writer) return <NotFoundPage />;
 
   const { post, writer, html, css, script } = current;
+  const comments = <PostComments postId={post.id} ownerUid={post.ownerUid} closed={post.commentsClosed} />;
 
   // Code post: writer design పూర్తి వెడల్పులో, మన title header లేకుండా (post కి సొంత hero ఉంటుంది)
   if (post.format === "html") {
@@ -77,6 +81,7 @@ export default function WriterPostPage() {
         <div className="relative left-1/2 w-[100cqw] -translate-x-1/2 overflow-x-clip">
           <CustomHtmlView html={html} css={css} script={script} />
         </div>
+        {comments}
       </article>
     );
   }
@@ -106,6 +111,38 @@ export default function WriterPostPage() {
         </div>
       </header>
       <PostHtml html={html} />
+      {comments}
     </article>
+  );
+}
+
+/** Login అయిన user → comment author (పేరు, photo Google నుంచి; handle writers కి మాత్రమే) */
+function PostComments({ postId, ownerUid, closed }: { postId: string; ownerUid: string; closed: boolean }) {
+  const status = useAuthStore((state) => state.status);
+  const user = useAuthStore((state) => state.user);
+  const signingIn = useAuthStore((state) => state.signingIn);
+  const signIn = useAuthStore((state) => state.signIn);
+
+  const viewer: CommentViewer | null = user
+    ? {
+        uid: user.uid,
+        name: user.name,
+        photo: user.photoURL,
+        handle: isWriterRole(user) && user.status === "active" ? user.handle : null,
+        isAdmin: isPlatformAdmin(user),
+        blocked: user.status === "blocked",
+      }
+    : null;
+
+  return (
+    <CommentsSection
+      postId={postId}
+      postOwnerUid={ownerUid}
+      closed={closed}
+      viewer={viewer}
+      authLoading={status === "loading"}
+      signingIn={signingIn}
+      onSignIn={() => signIn("reader")}
+    />
   );
 }

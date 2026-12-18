@@ -7,6 +7,7 @@ import { SideNav, type SideNavLink } from "@/shared/ui/fields/SideNav";
 import { useAuthStore } from "../store/useAuthStore";
 import { useSideNavStore } from "../store/useSideNavStore";
 import { UserMenu } from "./UserMenu";
+import { ReaderStudioCard } from "./ReaderStudioCard";
 import { isPlatformAdmin } from "@/features/auth/auth";
 
 const SIDE_NAV_ID = "studio-side-nav";
@@ -41,7 +42,10 @@ export default function StudioLayout() {
   const signingIn = useAuthStore((state) => state.signingIn);
   const error = useAuthStore((state) => state.error);
   const signIn = useAuthStore((state) => state.signIn);
-  const signedIn = status === "signed-in";
+  const role = useAuthStore((state) => state.user?.role);
+  // Reader (comment కోసం login అయినవాళ్ళు): Studio pages కాదు, writer request card
+  const reader = status === "signed-in" && role === "reader";
+  const signedIn = status === "signed-in" && !reader;
 
   return (
     // h-dvh + main లో scroll: header, desktop sidebar ఎప్పుడూ కనిపిస్తాయి
@@ -67,10 +71,16 @@ export default function StudioLayout() {
       {status === "signed-out" && (
         <div className="flex flex-1 overflow-y-auto">
           <GoogleLoginCard
-            onSignIn={signIn}
+            onSignIn={() => signIn("writer")}
             loading={signingIn}
             error={error}
           />
+        </div>
+      )}
+
+      {reader && (
+        <div className="flex flex-1 overflow-y-auto">
+          <ReaderStudioCard />
         </div>
       )}
 

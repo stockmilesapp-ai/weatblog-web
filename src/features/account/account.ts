@@ -8,7 +8,7 @@ import {
 } from "firebase/firestore";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db } from "@/shared/lib/db";
-import type { Account, AuthIdentity } from "@/features/auth/auth";
+import type { Account, AuthIdentity, SignInIntent } from "@/features/auth/auth";
 
 export async function getAllUsers(): Promise<Account[]> {
   const q = query(
@@ -30,10 +30,12 @@ export async function getAllUsers(): Promise<Account[]> {
   });
 }
 
-// users/{uid} document ఉందో లేదో చూసి, లేకపోతే pending గా సృష్టిస్తుంది.
+// users/{uid} document ఉందో లేదో చూసి, లేకపోతే సృష్టిస్తుంది:
+//   intent "writer" (/studio నుంచి login) → writer + pending (admin approve చేయాలి)
+//   intent "reader" (post లో comment కోసం) → reader + active (వెంటనే comment చేయొచ్చు)
 // AuthIdentity లో పేరు "name" గా ఉంది, Firestore లో "displayName" గా దాస్తాం
 // Firestore నుండి వచ్చిన Account ని తిరిగి ఇస్తుంది, role/status store లో దాచుకోవడానికి
-export async function ensureUser(user: AuthIdentity): Promise<Account> {
+export async function ensureUser(user: AuthIdentity, intent: SignInIntent): Promise<Account> {
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
 
@@ -43,8 +45,8 @@ export async function ensureUser(user: AuthIdentity): Promise<Account> {
       uid: user.uid,
       displayName: user.name ?? null,
       photoURL: user.photoURL ?? null,
-      role: "writer",
-      status: "pending",
+      role: intent === "writer" ? "writer" : "reader",
+      status: intent === "writer" ? "pending" : "active",
       handle: null,
     };
     await setDoc(ref, {
@@ -94,6 +96,11 @@ export async function getAccount(uid: string): Promise<Account | null> {
     status: data.status,
     handle: data.handle ?? null,
   };
+}
+
+/** Reader → writer request: Studio లో "Request to become a writer" (admin approve చేయాలి) */
+export async function requestWriterRole(uid: string): Promise<void> {
+  await updateDoc(doc(db, "users", uid), { role: "writer", status: "pending" });
 }
 
 // Users dashboard నుండి status మార్చడానికి: pending → active, active ↔ blocked

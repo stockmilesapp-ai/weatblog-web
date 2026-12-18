@@ -6,6 +6,7 @@ import {
   signOutUser,
   watchAuthUser,
   type AuthUser,
+  type SignInIntent,
 } from "@/features/auth/auth";
 import { ensureUser } from "@/features/account/account";
 
@@ -18,9 +19,34 @@ export type AuthState = {
   user: AuthUser | null;
   signingIn: boolean;
   error: string | null;
-  signIn: () => Promise<void>;
+  /** intent: Studio నుంచి "writer", comment box నుంచి "reader" */
+  signIn: (intent?: SignInIntent) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Account మారితే (reader → writer request) store లో కూడా */
+  patchUser: (changes: Partial<AuthUser>) => void;
 };
+
+// Redirect login (popup block అయితే) లో page మళ్ళీ load అవుతుంది: intent sessionStorage లో
+const INTENT_KEY = "weatblog-signin-intent";
+
+function saveIntent(intent: SignInIntent) {
+  try {
+    sessionStorage.setItem(INTENT_KEY, intent);
+  } catch {
+    // private mode: popup login లో అవసరం లేదు
+  }
+}
+
+/** మొదటి login లో మాత్రమే అవసరం. తెలియకపోతే reader (తక్కువ అధికారాలు) */
+function takeIntent(): SignInIntent {
+  try {
+    const value = sessionStorage.getItem(INTENT_KEY);
+    sessionStorage.removeItem(INTENT_KEY);
+    return value === "writer" ? "writer" : "reader";
+  } catch {
+    return "reader";
+  }
+}
 
 // Persist చేయకూడదు: login session ని Firebase తానే గుర్తుంచుకుంటుంది
 export const useAuthStore = create<AuthState>()((set) => ({
@@ -29,7 +55,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
   signingIn: false,
   error: null,
 
-  signIn: async () => {
+  signIn: async (intent = "writer") => {
+    saveIntent(intent);
     set({ signingIn: true, error: null });
     try {
       // విజయవంతమైతే user ని watchAuthUser (startAuthListener) set చేస్తుంది
@@ -44,6 +71,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
   signOut: async () => {
     await signOutUser();
   },
+
+  patchUser: (changes) =>
+    set((state) => (state.user ? { user: { ...state.user, ...changes } } : {})),
 }));
 
 let started = false;
@@ -61,10 +91,10 @@ export function startAuthListener() {
       return;
     }
 
-    ensureUser(user)
+    ensureUser(user, takeIntent())
       .then((account) => {
         useAuthStore.setState({
-          user: { ...user, role: account.role },
+          user: { ...user, role: account.role, status: account.status, handle: account.handle },
           status: "signed-in",
           error: null,
         });

@@ -46,6 +46,27 @@
   --color-danger: light-dark(#b91c1c, #fca5a5);
 }
 
+/* Comment రంగులు: రంగు పేరు మాత్రమే save (data-color), theme light/dark ని బట్టి రంగు మారుతుంది */
+@theme {
+  --color-comment-red: light-dark(#b42318, #f97066);
+  --color-comment-saffron: light-dark(#c2410c, #fdba74);
+  --color-comment-green: light-dark(#15803d, #86efac);
+  --color-comment-blue: light-dark(#1d4ed8, #93c5fd);
+  --color-comment-purple: light-dark(#7e22ce, #d8b4fe);
+  --color-comment-soil: light-dark(#7c4a1e, #d6a77a);
+}
+
+@layer components {
+  [data-color="red"] { color: var(--color-comment-red); }
+  [data-color="saffron"] { color: var(--color-comment-saffron); }
+  [data-color="green"] { color: var(--color-comment-green); }
+  [data-color="blue"] { color: var(--color-comment-blue); }
+  [data-color="purple"] { color: var(--color-comment-purple); }
+  [data-color="soil"] { color: var(--color-comment-soil); }
+  /* Comment లో బయటి link: కొత్త tab లో తెరుచుకుంటుందని చిన్న గుర్తు */
+  .comment-body a[target="_blank"]::after { content: " ↗"; font-size: 0.8em; }
+}
+
 @layer base {
   /* Default theme: light */
   html {

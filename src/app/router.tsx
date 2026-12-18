@@ -3,6 +3,7 @@ import StudioLayout from "@/app/layouts/StudioLayout";
 import PublicLayout from "@/app/layouts/PublicLayout";
 import WriterLayout from "@/app/layouts/WriterLayout";
 import StoryPage from "@/pages/StoryPage";
+import PrivacyPage from "@/pages/PrivacyPage";
 import HomePage from "@/pages/HomePage";
 import NotFoundPage from "@/pages/NotFoundPage";
 
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: HomePage },
       { path: "story", Component: StoryPage },
+      { path: "privacy", Component: PrivacyPage },
     ],
   },
 

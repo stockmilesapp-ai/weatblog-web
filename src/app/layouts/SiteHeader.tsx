@@ -1,8 +1,9 @@
 import { Link, NavLink } from "react-router";
 import { Header } from "@/shared/ui/fields/Header";
+import { SiteUserMenu } from "./SiteUserMenu";
 
 // Reader pages అన్నింటికీ ఒకే WeAtBlog header: home, story, writer pages, posts
-//   WeAt Blog  [Story]  /  @veera                     🎨
+//   WeAt Blog  [Story]  /  @veera                     🎨 (photo: login అయితే)
 // Story: logo పక్కన చిన్న pill (logo పేరులో భాగం అనిపించకూడదు: వేరే font, border)
 // handle: writer pages లో మాత్రమే. పాత writer header band బదులు, sticky కాబట్టి చదువుతున్నప్పుడూ కనిపిస్తుంది
 export function SiteHeader({ handle }: { handle?: string }) {
@@ -37,6 +38,8 @@ export function SiteHeader({ handle }: { handle?: string }) {
           )}
         </div>
       }
-    />
+    >
+      <SiteUserMenu />
+    </Header>
   );
 }

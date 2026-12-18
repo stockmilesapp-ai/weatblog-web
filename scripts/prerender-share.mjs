@@ -27,6 +27,11 @@ const STATIC_PAGES = [
     description:
       "A software engineer going back home to farm 14 acres of black soil in Andhra Pradesh, learning in public. Farming and technology, one lesson at a time.",
   },
+  {
+    path: "privacy",
+    title: "Privacy · WeAtBlog",
+    description: "Plain words about what WeAtBlog keeps when you sign in with Google, and why.",
+  },
 ];
 
 const START = "<!-- share:start";

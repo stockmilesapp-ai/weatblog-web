@@ -15,7 +15,8 @@ export type Account = {
   uid: string;
   displayName: string | null;
   photoURL: string | null;
-  role: "writer" | "platform_admin";
+  /** reader: comment కోసం login అయినవాళ్ళు. writer: Studio. platform_admin: site owner */
+  role: "reader" | "writer" | "platform_admin";
   status: "pending" | "active" | "blocked";
   handle: string | null;
 };
@@ -38,7 +39,17 @@ export type AuthIdentity = {
 // role Firestore నుండి వస్తుంది (ensureUser తర్వాత), Firebase Auth లో లేదు
 export type AuthUser = AuthIdentity & {
   role: Account["role"];
+  status: Account["status"];
+  handle: string | null;
 };
+
+/** Login ఎక్కడ మొదలైంది: మొదటి login లో account రకం దీని బట్టే */
+export type SignInIntent = "reader" | "writer";
+
+/** Studio pages (posts, editor) వాడగలిగేవాళ్ళు */
+export function isWriterRole(user: { role: Account["role"] } | null): boolean {
+  return user?.role === "writer" || user?.role === "platform_admin";
+}
 
 // SideNav (link కనిపించడం/లేకపోవడం) మరియు router loader (route access) రెండింటికీ ఇదే check
 export function isPlatformAdmin(
